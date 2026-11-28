@@ -12,6 +12,8 @@ A local, deterministic MCP server enforces the phases and keeps the record. The 
 
 In the hosted viewer, select **Enter the demo inspection** or open a specific moment: [Reading](https://himanshu748.github.io/fagans-ghost/?demo=reading), [Finding](https://himanshu748.github.io/fagans-ghost/?demo=finding), [Decision](https://himanshu748.github.io/fagans-ghost/?demo=decision). The replay shows the Author's false-positive waiver for D001. The video labels the [recorded Codex inspection and separate live Kiro hook experiments](KIRO_USAGE.md). [View the Kiroween entry](https://devpost.com/software/fagan-s-ghost).
 
+[Kiroween build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) · [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532495748379148289/)
+
 ## Open the Inspection Room
 
 Requires **Node.js 22.12 or newer**, npm and Git. From this repository:
