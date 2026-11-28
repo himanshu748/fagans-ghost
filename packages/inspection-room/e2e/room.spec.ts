@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { parseReport, renderReportHtml } from "../../fagan-mcp/src/core/report.js";
 const realText = readFileSync(
   new URL("../public/demo/report.json", import.meta.url),
   "utf8",
@@ -184,6 +185,17 @@ test("JSON download preserves the bundled export and a replacement's original by
   });
   await expect(page.getByRole("heading", { name: "Test-only replacement inspection" })).toBeVisible();
   expect(await downloadDigest()).toBe(digest(original));
+});
+
+test("standalone HTML keeps source indentation and fits the viewport", async ({ page }) => {
+  await page.setContent(renderReportHtml(parseReport(realText)));
+  const whitespace = await page.locator("td code").evaluateAll((lines) => {
+    const indented = lines.find((line) => /^ {2,}\S/.test(line.textContent ?? ""));
+    return indented ? getComputedStyle(indented).whiteSpace : null;
+  });
+  expect(whitespace).toBe("pre-wrap");
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(fits).toBe(true);
 });
 
 test("a failed upload lets readers return to the same inspection moment", async ({ page }) => {

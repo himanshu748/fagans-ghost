@@ -302,16 +302,21 @@ export function renderReportHtml(report: Report): string {
 <title>${esc(insp.id)} · ${esc(insp.title)}</title>
 <style>
   :root { color-scheme: light; }
-  body { max-width: 60em; margin: 2em auto; padding: 0 1em; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1c1917; }
+  body { max-width: 60em; margin: 2em auto; padding: 0 1em; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1c1917; overflow-wrap: anywhere; }
   h1 { font-size: 1.4em; } h2 { font-size: 1.1em; margin-top: 2em; border-bottom: 1px solid #d6d3d1; padding-bottom: .2em; }
-  dl { display: grid; grid-template-columns: 12em 1fr; gap: .15em 1em; }
+  dl { display: grid; grid-template-columns: 12em minmax(0, 1fr); gap: .15em 1em; }
   dt { font-weight: 700; } dd { margin: 0; }
+  @media (max-width: 34rem) {
+    dl { grid-template-columns: minmax(0, 1fr); }
+    dd { margin-bottom: .55em; }
+    th, td { padding: .25em .3em; }
+  }
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #d6d3d1; padding: .3em .55em; text-align: left; vertical-align: top; }
   th { background: #f5f5f4; }
   .major { color: #b91c1c; font-weight: 700; } .minor { color: #a16207; }
   .pass { color: #15803d; } .fail { color: #b91c1c; }
-  .loc { font-family: inherit; white-space: nowrap; }
+  code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .warn { background: #fef3c7; padding: .4em .6em; }
   footer { margin-top: 3em; color: #78716c; font-size: .85em; }
 </style>
@@ -385,7 +390,7 @@ export function renderReportHtml(report: Report): string {
   for (const d of defects.defects) {
     const loc = `${d.location.file}:${d.location.side}:${d.location.lineStart}-${d.location.lineEnd}`;
     const desc = d.checklistItemId === null ? d.description : `${d.description} (checklist item ${d.checklistItemId})`;
-    out.push(row([esc(d.id), `<span class="${d.severity === "major" ? "major" : "minor"}">${esc(d.severity)}</span>`, esc(d.type), esc(d.class ?? "-"), esc(d.raisedBy), esc(d.unitId), `<span class="loc">${esc(loc)}</span>`, esc(desc)]));
+    out.push(row([esc(d.id), `<span class="${d.severity === "major" ? "major" : "minor"}">${esc(d.severity)}</span>`, esc(d.type), esc(d.class ?? "-"), esc(d.raisedBy), esc(d.unitId), esc(loc), esc(desc)]));
   }
   out.push("</table>");
 
