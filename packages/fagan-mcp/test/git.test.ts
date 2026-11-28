@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FaganError } from "../src/core/errors.js";
@@ -94,6 +94,31 @@ describe("FM-R2.3 FM-R4.8 worktree diff", () => {
     expect(d.headSha).toBe(git(repo.path, "rev-parse", "HEAD").trim());
     expect(d.files.map((f) => f.path)).toEqual(["src/a.ts"]);
     expect(d.blobs.get("src/a.ts")?.blobAfter).toBe(git(repo.path, "rev-parse", "HEAD:src/a.ts").trim());
+  });
+
+  it.skipIf(process.platform === "win32")("hashes symlinks as Git stores them", async () => {
+    const path = "reference.txt";
+    const link = join(repo.path, path);
+    writeFiles(repo.path, { "one.txt": "same content\n", "two.txt": "same content\n" });
+    symlinkSync("one.txt", link);
+    git(repo.path, "add", "-A");
+    git(repo.path, "commit", "-qm", "add a symlink");
+    const recorded = git(repo.path, "rev-parse", `HEAD:${path}`).trim();
+
+    expect((await currentBlobs(repo.path, [path])).get(path)).toBe(recorded);
+
+    rmSync(link);
+    symlinkSync("two.txt", link);
+    const changed = await collectDiff(repo.path, { base: "HEAD", head: "WORKTREE", includeUntracked: false });
+    const retargeted = changed.blobs.get(path)?.blobAfter;
+    expect(retargeted).toMatch(/^[a-f0-9]{40,64}$/);
+    expect(retargeted).not.toBe(recorded);
+    expect((await currentBlobs(repo.path, [path])).get(path)).toBe(retargeted);
+    git(repo.path, "add", path);
+    expect(retargeted).toBe(git(repo.path, "rev-parse", `:${path}`).trim());
+
+    rmSync(join(repo.path, "two.txt"));
+    expect((await currentBlobs(repo.path, [path])).get(path)).toBe(retargeted);
   });
 
   it("reports current blobs, null for missing files", async () => {
