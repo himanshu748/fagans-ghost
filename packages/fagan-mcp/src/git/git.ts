@@ -1,6 +1,8 @@
 // Git adapter. Every call is `execFile("git", argv)`: no shell, no string
 // commands (FM-R2.2, FM-R2.3, FM-R4.8, FM-R14.3, FM-R14.7).
 import { execFile } from "node:child_process";
+import { readlink } from "node:fs/promises";
+import { join } from "node:path";
 import { FaganError } from "../core/errors.js";
 import { parseUnifiedDiff, type DiffFile } from "../core/diff.js";
 import type { BlobPair } from "../core/packet.js";
@@ -15,10 +17,10 @@ export interface GitResult {
   stderr: string;
 }
 
-/** Runs git with an argument array. Resolves for any exit code; rejects only if git cannot start. */
-export function runGit(cwd: string, args: readonly string[]): Promise<GitResult> {
+/** Runs Git with an argument array. Resolves for any exit code; rejects on process or input errors. */
+export function runGit(cwd: string, args: readonly string[], input?: Buffer): Promise<GitResult> {
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       "git",
       [...args],
       {
@@ -36,6 +38,10 @@ export function runGit(cwd: string, args: readonly string[]): Promise<GitResult>
         resolve({ code: error === null ? 0 : (error.code as number), stdout, stderr });
       },
     );
+    if (input !== undefined && child.stdin !== null) {
+      child.stdin.on("error", reject);
+      child.stdin.end(input);
+    }
   });
 }
 
@@ -146,7 +152,11 @@ export async function blobAt(root: string, rev: string, path: string): Promise<s
 
 /** Blob hash of the working-tree file, as `git add` would store it, or null when it is missing. */
 export async function worktreeBlob(root: string, path: string): Promise<string | null> {
-  const r = await runGit(root, ["hash-object", "--", path]);
+  // Git stores a symlink's destination text, including when the target is absent.
+  const destination = await readlink(join(root, path), { encoding: "buffer" }).catch(() => null);
+  const r = destination === null
+    ? await runGit(root, ["hash-object", "--", path])
+    : await runGit(root, ["hash-object", "--stdin"], destination);
   const sha = r.stdout.trim();
   return r.code === 0 && sha.length > 0 ? sha : null;
 }
