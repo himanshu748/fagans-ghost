@@ -206,6 +206,7 @@
   line-height: 1.6;
   font-family: var(--board-prose);
 }
+.scene-note a { color: inherit; text-underline-offset: .18em; }
 .scene-note.decision-lead {
   font-family: var(--board-display);
   letter-spacing: .05em;

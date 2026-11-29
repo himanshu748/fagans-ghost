@@ -462,6 +462,7 @@ test("finding shortcuts move across reading units and wrap in room and report vi
   });
   const guide = page.getByRole("navigation", { name: "Inspection highlights" });
   await guide.getByRole("button", { name: "See the decision" }).click();
+  await expect(page.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveCount(0);
   const firstCard = page.getByRole("article", { name: "D001, major defect" });
   const secondCard = page.getByRole("article", { name: "D002, major defect" });
   await page.keyboard.press("ArrowUp");
@@ -516,6 +517,8 @@ test("actual exported inspection: entry, replay, report, keyboard, mobile and co
   await expect(stage.getByText("The Author waived D001.")).toHaveCount(0);
   await guide.getByRole("button", { name: "See the decision" }).click();
   await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+  await expect(stage.getByText(/A proposed fix passed 14 tests/)).toBeVisible();
+  await expect(stage.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveAttribute("href", /insp-0001-D001-verification\.md$/);
   await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
   const findingLink = page.getByRole("button", { name: /D001 · major/ });
   await expect(findingLink).toHaveCount(0);
