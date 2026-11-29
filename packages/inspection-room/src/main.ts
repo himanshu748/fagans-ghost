@@ -96,7 +96,7 @@ osMotion.addEventListener("change", () => {
   render();
 });
 applyMotion();
-let opened: { report: Report; bytes: ArrayBuffer; name: string } | null = null;
+let opened: { report: Report; bytes: ArrayBuffer; name: string; bundled: boolean } | null = null;
 let cursor = 0;
 let plain = false;
 let playing = false;
@@ -160,7 +160,7 @@ function play() {
 async function load(
   read: (signal: AbortSignal) => Promise<ArrayBuffer>,
   name: string,
-  highlight?: DemoHighlight,
+  options: { bundled?: boolean; highlight?: DemoHighlight | undefined } = {},
 ) {
   pause();
   controller?.abort();
@@ -191,7 +191,8 @@ async function load(
     }
     const next = loadReport(text);
     if (current !== generation) return;
-    opened = { report: next, bytes, name };
+    opened = { report: next, bytes, name, bundled: options.bundled === true };
+    const { highlight } = options;
     cursor = highlight ? Math.max(0, replayHighlights(next)[highlight]) : 0;
     selectedUnit = null;
     selectedFinding = null;
@@ -201,7 +202,7 @@ async function load(
   } catch (e) {
     if (current !== generation) return;
     if (signal.aborted || e instanceof ReportRequestError)
-      retryLoad = () => void load(read, name, highlight);
+      retryLoad = () => void load(read, name, options);
     error = signal.aborted
       ? "Loading stopped or timed out."
       : e instanceof Error
@@ -244,7 +245,7 @@ const openDemo = (highlight?: DemoHighlight) =>
         s,
       ),
     "Bundled demo · Codex role agents",
-    highlight,
+    { bundled: true, highlight },
   );
 const demo = () => openDemo();
 function download(name: string, data: BlobPart, type: string) {
@@ -806,6 +807,17 @@ function replayScene(
         el("p", `The Author waived ${decision.defectId}.`, "scene-note decision-lead"),
         el("p", decision.reason, "scene-note"),
       );
+      if (opened?.bundled && decision.defectId === "D001") {
+        const explanation = el(
+          "p",
+          "A proposed fix passed 14 tests that checked the hook’s interpretation of command strings. When the investigator tried the same syntax with Git, Git rejected it. The patch was withdrawn.",
+          "scene-note",
+        );
+        const receipt = el("a", "Read the Git test and the human Author’s decision");
+        receipt.href = "https://github.com/himanshu748/fagans-ghost/blob/main/docs/inspections/insp-0001-D001-verification.md";
+        explanation.append(" ", receipt);
+        caption.append(explanation);
+      }
     } else if (note) caption.append(el("p", note, "scene-note"));
     if (focusDefect && (current?.tool === "log_defect" || decision)) {
       caption.append(button("See the finding in the code ↓", () => revealFinding(focusDefect), "scene-action"));
