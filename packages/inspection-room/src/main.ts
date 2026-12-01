@@ -5,6 +5,7 @@ import {
   reworkAt,
   defectStatus,
   eventName,
+  eventRework,
   fetchReport,
   findingTrail,
   fmt,
@@ -808,29 +809,37 @@ function replayScene(
   if (reading) caption.append(readingPassage(reading, true));
   else {
     const note = sceneNote(r, state);
-    const decision = focusDefect && (result || current?.tool === "record_rework")
-      ? reworkAt(r, cursor).find((item) => item.defectId === focusDefect.id) : undefined;
-    if (decision?.resolution === "waived" && decision.reason) {
-      caption.append(
-        el("p", `The Author waived ${decision.defectId}.`, "scene-note decision-lead"),
-        el("p", decision.reason, "scene-note"),
-      );
-      if (opened?.bundled && decision.defectId === "D001") {
-        const explanation = el(
-          "p",
-          "A proposed fix passed 14 tests that checked the hook’s interpretation of command strings. When the investigator tried the same syntax with Git, Git rejected it. The patch was withdrawn.",
-          "scene-note",
+    const decisions = current?.tool === "record_rework" ? eventRework(current)
+      : result && focusDefect ? reworkAt(r, cursor).filter((item) => item.defectId === focusDefect.id) : [];
+    if (!decisions.length && note) caption.append(el("p", note, "scene-note"));
+    for (const decision of decisions) {
+      if (decision.resolution === "waived") {
+        caption.append(el("p", `The Author waived ${decision.defectId}.`, "scene-note decision-lead"));
+        if (decision.reason) caption.append(el("p", decision.reason, "scene-note"));
+        if (opened?.bundled && decision.defectId === "D001") {
+          const explanation = el(
+            "p",
+            "A proposed fix passed 14 tests that checked the hook’s interpretation of command strings. When the investigator tried the same syntax with Git, Git rejected it. The patch was withdrawn.",
+            "scene-note",
+          );
+          const receipt = el("a", "Read the Git test and the human Author’s decision");
+          receipt.href = "https://github.com/himanshu748/fagans-ghost/blob/main/docs/inspections/insp-0001-D001-verification.md";
+          explanation.append(" ", receipt);
+          caption.append(explanation);
+        }
+      } else {
+        caption.append(
+          el("p", `The Author marked ${decision.defectId} fixed.`, "scene-note decision-lead"),
         );
-        const receipt = el("a", "Read the Git test and the human Author’s decision");
-        receipt.href = "https://github.com/himanshu748/fagans-ghost/blob/main/docs/inspections/insp-0001-D001-verification.md";
-        explanation.append(" ", receipt);
-        caption.append(explanation);
+        if (decision.note) caption.append(el("p", decision.note, "scene-note"));
       }
-    } else if (decision?.resolution === "fixed") {
-      caption.append(el("p", `The Author marked ${decision.defectId} fixed.`, "scene-note decision-lead"));
-      if (decision.note) caption.append(el("p", decision.note, "scene-note"));
-    } else if (note) caption.append(el("p", note, "scene-note"));
-    if (focusDefect && (current?.tool === "log_defect" || decision)) {
+      const defect = state.defects.find((item) => item.id === decision.defectId);
+      if (defect) {
+        const label = decisions.length > 1 ? `See finding ${defect.id} in the code ↓` : "See the finding in the code ↓";
+        caption.append(button(label, () => revealFinding(defect), "scene-action"));
+      }
+    }
+    if (focusDefect && current?.tool === "log_defect") {
       caption.append(button("See the finding in the code ↓", () => revealFinding(focusDefect), "scene-action"));
     }
   }

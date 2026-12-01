@@ -411,6 +411,44 @@ test("the Author's recorded fix note is visible on the decision and its linked f
   await expect(page.getByRole("article", { name: "D001, major defect" }).getByText(`Author's fix note: ${note}`)).toBeVisible();
 });
 
+test("a later Author event shows and links its own finding rather than the first fix", async ({ page }) => {
+  const report = parseReport(realText);
+  const first = report.defects.defects[0]!;
+  const firstFinding = report.events.find((event) => event.tool === "log_defect")!;
+  const firstDecision = report.events.find((event) => event.tool === "record_rework")!;
+  const firstNote = "Fixed the first command.";
+  const secondNote = "Fixed the second command.";
+  const firstFix = { defect_id: "D001", resolution: "fixed", note: firstNote, reason: null };
+  const secondFix = { ...firstFix, defect_id: "D002", note: secondNote };
+  report.defects.defects.push({ ...first, id: "D002", description: "Second finding" });
+  report.events.splice(firstFinding.seq, 0, { ...firstFinding, data: { ...firstFinding.data, defect_id: "D002" } });
+  firstDecision.data["items"] = [firstFix];
+  const secondDecision = {
+    ...firstDecision, at: new Date(Date.parse(firstDecision.at) + 1).toISOString(), data: { items: [secondFix] },
+  };
+  report.events.splice(report.events.indexOf(firstDecision) + 1, 0, secondDecision);
+  report.events.forEach((event, index) => { event.seq = index + 1; });
+  report.rework.items = [firstFix, secondFix].map((fix, index) => ({
+    defectId: fix.defect_id, resolution: "fixed", note: fix.note, reason: null,
+    recordedAt: index === 0 ? firstDecision.at : secondDecision.at,
+  }));
+
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "separate-author-fixes.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await page.getByRole("button", { name: "See the Author’s decision" }).click();
+  await expect(stage.getByText(firstNote, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next →" }).click();
+  await expect(stage.getByText(secondNote, { exact: true })).toBeVisible();
+  await expect(stage.getByText(firstNote, { exact: true })).toHaveCount(0);
+  await stage.getByRole("button", { name: "See the finding in the code" }).click();
+  await expect(page.getByRole("article", { name: "D002, major defect" })).toBeFocused();
+});
+
 test("retrying a remote report preserves the requested evidence link", async ({ page }) => {
   let requests = 0;
   await page.route("**/demo/report.json", async (route) => {
