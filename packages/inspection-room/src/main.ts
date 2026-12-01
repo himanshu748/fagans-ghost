@@ -706,9 +706,13 @@ function compareReview(r: Report) {
     const source = el("details");
     source.open = true;
     source.append(el("summary", `${unit.id} · ${unit.file}`));
-    const lines = unit.lines.filter((line) => line.newNo !== null &&
-      line.newNo >= defect.location.lineStart - 2 && line.newNo <= defect.location.lineEnd + 2);
-    source.append(el("pre", lines.map((line) => `${line.newNo}  ${line.text}`).join("\n")));
+    const readLine = (line: (typeof unit.lines)[number]) => defect.location.side === "new" ? line.newNo : line.oldNo;
+    const first = unit.lines.findIndex((line) => (readLine(line) ?? -1) >= defect.location.lineStart);
+    const last = unit.lines.findLastIndex((line) => readLine(line) !== null && readLine(line)! <= defect.location.lineEnd);
+    const lines = first < 0 || last < first ? [] : unit.lines.slice(Math.max(0, first - 2), last + 3);
+    source.append(el("pre", lines.map((line) =>
+      `${line.kind === "add" ? "+" : line.kind === "del" ? "-" : " "} ${line.newNo ?? line.oldNo}  ${line.text}`,
+    ).join("\n")));
     checklist.append(source);
 
     const formal = el("details", "", "review-formal");

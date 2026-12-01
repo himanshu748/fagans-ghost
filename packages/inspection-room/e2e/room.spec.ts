@@ -22,6 +22,8 @@ test("compare a checklist against the bundled decision and open linked evidence"
   await expect(main.getByRole("heading", { name: "Compare reviews on one diff" })).toBeVisible();
   await main.getByRole("checkbox").first().check();
   await expect(main.locator(".review-compare pre").first()).toContainText("306");
+  await expect(main.locator(".review-compare pre").first()).toContainText(/- 248 .*as string/);
+  await expect(main.locator(".review-compare pre").first()).toContainText(/\+ 306 .*as ShellWord/);
   await main.getByText("2. Reveal the formal inspection", { exact: true }).click();
   await expect(main.getByText("D001 · Bound by the Author: waived", { exact: true })).toBeVisible();
   await expect(main.locator(".review-formal pre")).toContainText("False positive: Git requires a separate");
