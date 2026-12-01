@@ -7,6 +7,7 @@ import {
   loadReport,
   MAX_BYTES,
   replayHighlights,
+  renderFindingReceipt,
   reportUrl,
 } from "../src/model.js";
 const text = readFileSync(
@@ -102,6 +103,19 @@ describe("Inspection Room report boundary", () => {
     expect(findingTrail(fixture, other).map(({ label }) => label)).toEqual([
       "Reader’s paraphrase", "Finding logged",
     ]);
+  });
+  it("cites the original path for old-side findings on a rename", () => {
+    const fixture = structuredClone(report);
+    const defect = fixture.defects.defects[0]!;
+    const file = fixture.packet.files.find((item) => item.path === defect.location.file)!;
+    const unit = fixture.packet.units.find((item) => item.id === defect.unitId)!;
+    const line = unit.lines.find((item) => item.oldNo !== null)!.oldNo!;
+    file.oldPath = "src/original.ts";
+    file.status = "renamed";
+    defect.location = { ...defect.location, side: "old", lineStart: line, lineEnd: line };
+    const loaded = loadReport(JSON.stringify(fixture));
+    expect(renderFindingReceipt(loaded, loaded.defects.defects[0]!))
+      .toContain(`Source: src/original.ts:${line}–${line} (old side`);
   });
   it("IR-R5 replays the actual Author waiver and passing follow-up", () => {
     const defect = report.defects.defects[0]!;

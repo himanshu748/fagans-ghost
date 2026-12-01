@@ -295,13 +295,16 @@ export function renderFindingReceipt(report: Report, defect: Defect): string {
   const check = (value: NonNullable<typeof followup>["checks"]["build"]) =>
     !value.ran ? "not run" : value.passed ? "passed" : "failed";
   const { file, lineStart, lineEnd, side } = defect.location;
+  const sourcePath = side === "old"
+    ? report.packet.files.find((entry) => entry.path === file)?.oldPath ?? file
+    : file;
   return [
     `Finding receipt · ${inspection.id} / ${defect.id}`,
     `Inspection: ${inspection.title}`,
     `Report exported: ${exportedAt}`,
     `Reviewed Git range: ${inspection.range.baseSha} → ${inspection.range.headSha ?? "working tree"}`,
     "",
-    `Source: ${file}:${lineStart}–${lineEnd} (${side} side, ${defect.unitId})`,
+    `Source: ${sourcePath}:${lineStart}–${lineEnd} (${side} side, ${defect.unitId})`,
     `Finding: ${defect.severity} · ${defect.type} · raised by ${defect.raisedBy}`,
     defect.description,
     "",
