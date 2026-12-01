@@ -101,6 +101,7 @@ applyMotion();
 let opened: { report: Report; bytes: ArrayBuffer; name: string; bundled: boolean } | null = null;
 let cursor = 0;
 let plain = false;
+let disposition = "";
 let playing = false;
 let eventsOpen = false;
 let evidenceOpen = false;
@@ -133,6 +134,7 @@ function reset() {
   opened = null;
   cursor = 0;
   plain = false;
+  disposition = "";
   selectedUnit = null;
   selectedFinding = null;
   eventsOpen = false;
@@ -197,6 +199,7 @@ async function load(
     const next = loadReport(text);
     if (current !== generation) return;
     opened = { report: next, bytes, name, bundled: options.bundled === true };
+    disposition = "";
     const { highlight } = options;
     cursor = highlight ? Math.max(0, replayHighlights(next)[highlight]) : 0;
     selectedUnit = null;
@@ -1170,6 +1173,10 @@ function metricLabel(field: string): string {
   };
   return names[field] ?? field;
 }
+function visibleFindings(r: Report) {
+  return r.defects.defects.filter((defect) => !disposition || defectStatus(r, defect) === disposition);
+}
+
 function plainReport(r: Report) {
   const section = el("section", "", "plain-report");
   section.append(el("h2", "The inspection record"));
@@ -1203,7 +1210,37 @@ function plainReport(r: Report) {
   section.append(el("h2", "Defect log"));
   if (!r.defects.defects.length)
     section.append(el("p", "No ghosts. This inspection logged no defects."));
-  for (const defect of r.defects.defects) {
+  const findings = visibleFindings(r);
+  if (r.defects.defects.length) {
+    const controls = el("div", "", "finding-filter");
+    const label = el("label", "Finding disposition");
+    label.htmlFor = "finding-disposition";
+    const select = el("select");
+    select.id = label.htmlFor;
+    for (const [value, text] of [
+      ["", "All findings"],
+      ["Open", "Open"],
+      ["Fixed, awaiting verification", "Awaiting verification"],
+      ["Exorcised: fixed and verified", "Fixed and verified"],
+      ["Bound by the Author: waived", "Waived"],
+    ] as const) {
+      const option = el("option", text);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = disposition;
+    select.addEventListener("change", () => {
+      disposition = select.value;
+      render();
+      document.getElementById(select.id)?.focus({ preventScroll: true });
+    });
+    const count = el("p", `Showing ${findings.length} of ${r.defects.defects.length} findings.`);
+    count.setAttribute("role", "status");
+    controls.append(label, select, count);
+    section.append(controls);
+    if (!findings.length) section.append(el("p", "No findings match this disposition."));
+  }
+  for (const defect of findings) {
     const card = defectCard(r, defect);
     const trail = findingTrail(r, defect);
     if (trail.length) {
@@ -1309,7 +1346,7 @@ document.addEventListener("keydown", (e) => {
   const findingId = target?.closest<HTMLElement>("[data-finding]")?.dataset["finding"];
   if ((e.key === "ArrowUp" || e.key === "ArrowDown") && (!inSource || findingId)) {
     const report = opened.report;
-    const defects = plain ? report.defects.defects : atEvent(report, cursor).defects;
+    const defects = plain ? visibleFindings(report) : atEvent(report, cursor).defects;
     if (!defects.length) return;
     const current = defects.findIndex((defect) => defect.id === findingId);
     const direction = e.key === "ArrowDown" ? 1 : -1;

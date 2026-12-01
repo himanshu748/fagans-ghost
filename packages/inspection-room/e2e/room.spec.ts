@@ -603,6 +603,29 @@ test("finding shortcuts move across reading units and wrap in room and report vi
   await expect(firstCard).toBeFocused();
 });
 
+test("the defect log filter keeps waivers distinct from verified fixes", async ({ page }) => {
+  await page.goto("/?demo=followup");
+  await page.getByRole("button", { name: "Report view" }).click();
+  const select = page.getByLabel("Finding disposition");
+  const finding = page.getByRole("article", { name: "D001, major defect" });
+  await expect(finding).toBeVisible();
+  await select.selectOption({ label: "Fixed and verified" });
+  await expect(select).toBeFocused();
+  await expect(finding).toHaveCount(0);
+  await expect(page.getByText("No findings match this disposition.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Green-bar listing" })).toContainText("D001");
+  await select.selectOption({ label: "Waived" });
+  await expect(page.getByText("Showing 1 of 1 findings.")).toBeVisible();
+  await expect(finding).toContainText("Bound by the Author: waived");
+  await page.getByRole("main").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(finding).toBeFocused();
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "another-report.json", mimeType: "application/json", buffer: Buffer.from(realText),
+  });
+  await expect(select.locator("option:checked")).toHaveText("All findings");
+});
+
 test("actual exported inspection: entry, replay, report, keyboard, mobile and contrast", async ({
   page,
 }, info) => {

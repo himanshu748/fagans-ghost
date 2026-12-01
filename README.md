@@ -36,6 +36,8 @@ In **Report view**, **Download JSON** saves the original export bytes, so the fi
 
 To hand off one finding, use **Download finding receipt** in its defect card. The plain-text excerpt includes its file and line, the Reader's paraphrase when linked, the Author's disposition, and the follow-up result when recorded. Event numbers point back to the source JSON. It does not attach the full diff or dossier; review the excerpt for sensitive text before sharing.
 
+In the report's **Defect log**, filter by recorded disposition to find open findings, fixes awaiting verification, verified fixes, or waivers. The filter changes only the finding cards and their keyboard navigation; the full export and report remain unchanged.
+
 In the replay highlights, **See the Author’s decision** opens the recorded disposition; **See the follow-up checks** shows the subsequent check result. Passing checks do not turn a waived finding into a verified fix.
 
 Open **Browse all events** for the full event picker and phases, or expand **Source code and evidence** to read the full paraphrase and see the diff. **Report view** opens the plain listing, where each finding links to its recorded reading, log, Author decision and follow-up when available. Reduced motion follows the operating system and can also be enabled in the viewer.
