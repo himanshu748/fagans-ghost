@@ -244,7 +244,7 @@ export function replayHighlights(report: Report) {
   const followup = events.findLastIndex((event, index) => index > Math.max(finding, author)
     && (event.tool === "follow_up" || event.tool === "cli:follow-up")
     && typeof event.data["attempt"] === "number" && attempts.has(event.data["attempt"]));
-  return { reading: related >= 0 ? related : firstReading, finding, decision: followup >= 0 ? followup : author, defect };
+  return { reading: related >= 0 ? related : firstReading, finding, author, followup, decision: followup >= 0 ? followup : author, defect };
 }
 
 /** Locate the recorded evidence for a specific finding in the full report. */

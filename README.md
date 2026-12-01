@@ -28,6 +28,8 @@ Open the local URL Vite prints, then choose **Enter the demo inspection**. Or ch
 
 In **Report view**, **Download JSON** saves the original export bytes, so the file can be compared with the SHA-256 digest printed by the CLI export command.
 
+In the replay highlights, **See the Author’s decision** opens the recorded disposition; **See the follow-up checks** shows the subsequent check result. Passing checks do not turn a waived finding into a verified fix.
+
 Open **Browse all events** for the full event picker and phases, or expand **Source code and evidence** to read the full paraphrase and see the diff. **Report view** opens the plain listing, where each finding links to its recorded reading, log, Author decision and follow-up when available. Reduced motion follows the operating system and can also be enabled in the viewer.
 
 This build accepts `?demo=reading`, `?demo=finding`, and `?demo=decision` on the viewer URL. These links open the corresponding moment in the bundled record so a reviewer can go straight to the evidence.

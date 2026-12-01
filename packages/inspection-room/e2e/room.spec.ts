@@ -356,6 +356,22 @@ test("bundled evidence links open at the requested inspection moment", async ({ 
   await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
 });
 
+test("inspection highlights separate the human decision from its follow-up checks", async ({ page }) => {
+  await page.goto("/?demo=finding");
+  const highlights = page.getByRole("navigation", { name: "Inspection highlights" });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  const decision = highlights.getByRole("button", { name: "See the Author’s decision" });
+  await decision.click();
+  await expect(decision).toHaveAttribute("aria-current", "step");
+  await expect(stage.getByRole("heading", { name: "The Author responds" })).toBeVisible();
+  await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+
+  const followup = highlights.getByRole("button", { name: "See the follow-up checks" });
+  await followup.click();
+  await expect(followup).toHaveAttribute("aria-current", "step");
+  await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
+});
+
 test("retrying a remote report preserves the requested evidence link", async ({ page }) => {
   let requests = 0;
   await page.route("**/demo/report.json", async (route) => {
@@ -461,7 +477,7 @@ test("finding shortcuts move across reading units and wrap in room and report vi
     buffer: Buffer.from(JSON.stringify(sample)),
   });
   const guide = page.getByRole("navigation", { name: "Inspection highlights" });
-  await guide.getByRole("button", { name: "See the decision" }).click();
+  await guide.getByRole("button", { name: "See the follow-up checks" }).click();
   await expect(page.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveCount(0);
   const firstCard = page.getByRole("article", { name: "D001, major defect" });
   const secondCard = page.getByRole("article", { name: "D002, major defect" });
@@ -515,7 +531,7 @@ test("actual exported inspection: entry, replay, report, keyboard, mobile and co
   await guide.getByRole("button", { name: "Review the finding" }).click();
   await expect(stage.getByRole("heading", { name: "A possible problem" })).toBeVisible();
   await expect(stage.getByText("The Author waived D001.")).toHaveCount(0);
-  await guide.getByRole("button", { name: "See the decision" }).click();
+  await guide.getByRole("button", { name: "See the follow-up checks" }).click();
   await expect(stage.getByText("The Author waived D001.")).toBeVisible();
   await expect(stage.getByText(/A proposed fix passed 14 tests/)).toBeVisible();
   await expect(stage.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveAttribute("href", /insp-0001-D001-verification\.md$/);

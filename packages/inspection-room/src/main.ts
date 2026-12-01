@@ -860,7 +860,8 @@ function room(r: Report, actions: HTMLDivElement) {
   for (const [index, label] of [
     [highlights.reading, "Read the change"],
     [highlights.finding, "Review the finding"],
-    [highlights.decision, "See the decision"],
+    [highlights.author, "See the Author’s decision"],
+    [highlights.followup, "See the follow-up checks"],
   ] as const) {
     if (index < 0) continue;
     const link = button(label, () => jumpToEvent(index));
