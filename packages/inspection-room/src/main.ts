@@ -826,6 +826,9 @@ function replayScene(
         explanation.append(" ", receipt);
         caption.append(explanation);
       }
+    } else if (decision?.resolution === "fixed") {
+      caption.append(el("p", `The Author marked ${decision.defectId} fixed.`, "scene-note decision-lead"));
+      if (decision.note) caption.append(el("p", decision.note, "scene-note"));
     } else if (note) caption.append(el("p", note, "scene-note"));
     if (focusDefect && (current?.tool === "log_defect" || decision)) {
       caption.append(button("See the finding in the code ↓", () => revealFinding(focusDefect), "scene-action"));
@@ -1136,8 +1139,12 @@ function defectCard(r: Report, d: Defect, index = r.events.length - 1) {
     ),
     el("strong", status),
   );
-  const waiver = reworkAt(r, index).find((x) => x.defectId === d.id);
-  if (waiver?.reason) card.append(el("p", `Author's waiver: ${waiver.reason}`));
+  const decision = reworkAt(r, index).find((x) => x.defectId === d.id);
+  if (decision?.resolution === "waived" && decision.reason) {
+    card.append(el("p", `Author's waiver: ${decision.reason}`));
+  } else if (decision?.resolution === "fixed" && decision.note) {
+    card.append(el("p", `Author's fix note: ${decision.note}`));
+  }
   return card;
 }
 function metricLabel(field: string): string {

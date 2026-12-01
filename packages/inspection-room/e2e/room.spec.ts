@@ -391,6 +391,26 @@ test("a closed inspection distinguishes failed and skipped checks from its exit 
   await expect(stage.getByText("The Author waived D001.")).toBeVisible();
 });
 
+test("the Author's recorded fix note is visible on the decision and its linked finding", async ({ page }) => {
+  const note = "Changed the parser to use Git's separate directory argument.";
+  const report = parseReport(realText);
+  Object.assign(report.rework.items[0]!, { resolution: "fixed", note, reason: null });
+  const decision = report.events.find((event) => event.tool === "record_rework")!;
+  decision.data["items"] = [{ defect_id: "D001", resolution: "fixed", note, reason: null }];
+  report.followup.attempts[0]!.defects[0]!.status = "verified";
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "author-fix.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await page.getByRole("button", { name: "See the Author’s decision" }).click();
+  await expect(stage.getByText(note, { exact: true })).toBeVisible();
+  await stage.getByRole("button", { name: "See the finding in the code" }).click();
+  await expect(page.getByRole("article", { name: "D001, major defect" }).getByText(`Author's fix note: ${note}`)).toBeVisible();
+});
+
 test("retrying a remote report preserves the requested evidence link", async ({ page }) => {
   let requests = 0;
   await page.route("**/demo/report.json", async (route) => {
