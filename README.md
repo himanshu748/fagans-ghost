@@ -18,6 +18,10 @@ A local, deterministic MCP server enforces the phases and keeps the record. The 
 
 The bundled inspection was recorded by Codex role agents using the real MCP server. The [Kiro hook experiments](KIRO_USAGE.md) are separate evidence. [View the Kiroween entry](https://devpost.com/software/fagan-s-ghost).
 
+### How Kiro was used
+
+The [spec](.kiro/specs/fagan-mcp/requirements.md) defines the inspection state machine and the [steering](.kiro/steering/inspection-ritual.md) gives each role its handoff. The [Kiro usage log](KIRO_USAGE.md) compares the spec-driven work with the exploratory work and separates observed CLI hook runs from unverified IDE configuration. The hosted inspection is a replay, not a new Kiro or MCP session.
+
 [Kiroween build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) · [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/)
 
 ## Open the Inspection Room
