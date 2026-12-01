@@ -187,6 +187,25 @@ test("JSON download preserves the bundled export and a replacement's original by
   expect(await downloadDigest()).toBe(digest(original));
 });
 
+test("finding receipt cites the waiver and follow-up separately", async ({ page }) => {
+  const report = parseReport(realText);
+  await page.goto("/?demo=decision");
+  await page.getByRole("button", { name: "Report view" }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download finding receipt for D001" }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("insp-0001-D001.txt");
+  const receipt = readFileSync((await file.path())!, "utf8");
+  const defect = report.defects.defects.find((item) => item.id === "D001")!;
+  const event = report.events.find((item) => item.tool === "log_defect" && item.data["defect_id"] === "D001")!;
+  expect(receipt).toContain(`Source: ${defect.location.file}:${defect.location.lineStart}`);
+  expect(receipt).toContain("Reader’s paraphrase (R023)");
+  expect(receipt).toContain(`#${event.seq} · Finding logged · ${event.at}`);
+  expect(receipt).toContain("Author’s decision: waived");
+  expect(receipt).toContain("finding recorded as waived. Build: passed; tests: passed.");
+  expect(receipt).not.toContain("fixed and verified");
+});
+
 test("standalone HTML keeps source indentation and fits the viewport", async ({ page }) => {
   await page.setContent(renderReportHtml(parseReport(realText)));
   const whitespace = await page.locator("td code").evaluateAll((lines) => {

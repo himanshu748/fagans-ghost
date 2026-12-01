@@ -279,6 +279,51 @@ export function findingTrail(report: Report, defect: Defect) {
   ].filter(({ index }) => index >= 0);
 }
 
+export function renderFindingReceipt(report: Report, defect: Defect): string {
+  const { inspection, exportedAt } = report;
+  const trail = findingTrail(report, defect);
+  const cite = (label: string) => {
+    const step = trail.find((entry) => entry.label === label);
+    return step && report.events[step.index];
+  };
+  const readingEvent = cite("Reader’s paraphrase");
+  const reading = report.readings.readings.find((item) => item.id === readingEvent?.data["reading_id"]);
+  const decision = reworkAt(report, report.events.length - 1).find((item) => item.defectId === defect.id);
+  const followupEvent = cite("Follow-up result");
+  const followup = report.followup.attempts.find((item) => item.n === followupEvent?.data["attempt"]);
+  const result = followup?.defects.find((item) => item.defectId === defect.id);
+  const check = (value: NonNullable<typeof followup>["checks"]["build"]) =>
+    !value.ran ? "not run" : value.passed ? "passed" : "failed";
+  const { file, lineStart, lineEnd, side } = defect.location;
+  return [
+    `Finding receipt · ${inspection.id} / ${defect.id}`,
+    `Inspection: ${inspection.title}`,
+    `Report exported: ${exportedAt}`,
+    `Reviewed Git range: ${inspection.range.baseSha} → ${inspection.range.headSha ?? "working tree"}`,
+    "",
+    `Source: ${file}:${lineStart}–${lineEnd} (${side} side, ${defect.unitId})`,
+    `Finding: ${defect.severity} · ${defect.type} · raised by ${defect.raisedBy}`,
+    defect.description,
+    "",
+    reading ? `Reader’s paraphrase (${reading.id}): ${reading.paraphrase}` : "No earlier Reader paraphrase linked in the event log.",
+    `Disposition: ${defectStatus(report, defect)}`,
+    decision ? `Author’s decision: ${decision.resolution}${decision.reason || decision.note ? ` — ${decision.reason || decision.note}` : ""}` : "No Author decision recorded.",
+    followup && result
+      ? `Follow-up attempt ${followup.n}: finding recorded as ${result.status}. Build: ${check(followup.checks.build)}; tests: ${check(followup.checks.tests)}.`
+      : "No follow-up result recorded for this finding.",
+    "",
+    "Evidence in the original JSON event log:",
+    ...trail.map(({ index, label }) => {
+      const event = report.events[index]!;
+      return `#${event.seq} · ${label} · ${event.at}`;
+    }),
+    ...(!trail.length ? ["No finding events linked in the report."] : []),
+    "",
+    "This excerpt is not the full inspection record. Use the original JSON to review the cited events.",
+    "",
+  ].join("\n");
+}
+
 export function eventName(tool: string): string {
   const names: Record<string, string> = {
     open_inspection: "Inspection opened",
