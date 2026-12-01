@@ -8,11 +8,20 @@ const realText = readFileSync(
   "utf8",
 );
 
+test("landing can open the recorded finding directly", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jump to the recorded finding" }).click();
+  await expect(page.locator("summary").filter({ hasText: "Source code and evidence" })).toBeVisible();
+  await expect(page.getByText("See the Author’s decision", { exact: true })).toBeVisible();
+});
+
 test("keyboard navigation skips the visually hidden report input", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Shortcuts ?" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Enter the demo inspection →" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Jump to the recorded finding" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Open a report" })).toBeFocused();
 
@@ -675,7 +684,7 @@ test("actual exported inspection: entry, replay, report, keyboard, mobile and co
   ).toBeVisible();
   await expect(page.locator(".phase-banner")).toContainText(
     "Inspection closed",
-  );
+);
   const guide = page.getByRole("navigation", { name: "Inspection highlights" });
   const stage = page.getByRole("region", { name: "Inspection stage" });
   await expect(stage.getByRole("heading", { name: "A code change under review" })).toBeVisible();

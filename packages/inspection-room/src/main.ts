@@ -543,6 +543,7 @@ function landing() {
   const actions = el("div", "", "actions");
   actions.append(
     button("Enter the demo inspection →", demo, "primary"),
+    button("Jump to the recorded finding", () => openDemo("finding")),
     button("Open a report", () => fileInput.click()),
   );
   copy.append(
