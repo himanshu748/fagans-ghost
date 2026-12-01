@@ -8,6 +8,19 @@ const realText = readFileSync(
   "utf8",
 );
 
+test("one click opens the documented handoff, direct hook stop and waiver", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Replay the recorded inspection" }).click();
+  const path = page.getByRole("region", { name: "Recorded inspection in three steps" });
+  await expect(path).toContainText("No new Kiro run");
+  await expect(path).toContainText("The Logic inspector raised D001; the scribe logged it");
+  await expect(path).toContainText("exited 2. Commit count remained 11 → 11");
+  await expect(path).toContainText("D001 was waived as a false positive, not fixed");
+  await expect(path).toContainText("build: passed; tests: passed");
+  await path.getByRole("button", { name: "Show follow-up event" }).click();
+  await expect(page.getByRole("button", { name: "See the follow-up checks" })).toHaveAttribute("aria-current", "step");
+});
+
 test("landing can open the recorded finding directly", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Jump to the recorded finding" }).click();
