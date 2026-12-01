@@ -15,10 +15,41 @@ test("one click opens the documented handoff, direct hook stop and waiver", asyn
   await expect(path).toContainText("No new Kiro run");
   await expect(path).toContainText("The Logic inspector raised D001; the scribe logged it");
   await expect(path).toContainText("exited 2. Commit count remained 11 → 11");
+  await path.getByRole("button", { name: "Show Author’s decision" }).click();
   await expect(path).toContainText("D001 was waived as a false positive, not fixed");
-  await expect(path).toContainText("build: passed; tests: passed");
   await path.getByRole("button", { name: "Show follow-up event" }).click();
+  await expect(path).toContainText("build: passed; tests: passed");
   await expect(page.getByRole("button", { name: "See the follow-up checks" })).toHaveAttribute("aria-current", "step");
+});
+
+test("the recorded inspection evidence shortcuts keep keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Replay the recorded inspection" }).click();
+  const path = page.getByRole("region", { name: "Recorded inspection in three steps" });
+  for (const name of ["Show Reader’s evidence", "Show Scribe’s entry", "Show Author’s decision", "Show follow-up event"]) {
+    const shortcut = path.getByRole("button", { name });
+    await shortcut.focus();
+    await page.keyboard.press("Enter");
+    await expect(shortcut).toBeFocused({ timeout: 1000 });
+  }
+});
+
+test("the recorded inspection reveals and hides verdict evidence at its actual event", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Replay the recorded inspection" }).click();
+  const path = page.getByRole("region", { name: "Recorded inspection in three steps" });
+  const waiver = path.getByText(/D001 was waived as a false positive/);
+  const checks = path.getByText(/build: passed; tests: passed/);
+  await expect(waiver).toHaveCount(0);
+  await expect(checks).toHaveCount(0);
+  await page.getByRole("button", { name: "See the Author’s decision" }).click();
+  await expect(waiver).toBeVisible();
+  await expect(checks).toHaveCount(0);
+  await path.getByRole("button", { name: "Show follow-up event" }).click();
+  await expect(checks).toBeVisible();
+  await path.getByRole("button", { name: "Show Reader’s evidence" }).click();
+  await expect(waiver).toHaveCount(0);
+  await expect(checks).toHaveCount(0);
 });
 
 test("landing can open the recorded finding directly", async ({ page }) => {
