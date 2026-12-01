@@ -58,7 +58,7 @@ const motion = el("input");
 motion.type = "checkbox";
 motion.addEventListener("change", () => {
   applyMotion();
-  render();
+  if (!comparing || plain) render();
 });
 motionLabel.append(motion, " Reduce motion");
 topActions.append(motionLabel, helpButton, viewButton);
@@ -111,6 +111,7 @@ let controller: AbortController | undefined;
 let selectedUnit: string | null = null;
 let selectedFinding: string | null = null;
 let comparing = false;
+let comparison: HTMLElement | undefined;
 let loading = false;
 let error = "";
 let retryLoad: (() => void) | null = null;
@@ -134,6 +135,7 @@ function reset() {
   abortLoading();
   opened = null;
   comparing = false;
+  comparison = undefined;
   cursor = 0;
   plain = false;
   disposition = "";
@@ -202,6 +204,7 @@ async function load(
     if (current !== generation) return;
     opened = { report: next, bytes, name, bundled: options.bundled === true };
     comparing = options.compare === true;
+    comparison = undefined;
     disposition = "";
     const { highlight } = options;
     cursor = highlight ? Math.max(0, replayHighlights(next)[highlight]) : 0;
@@ -481,7 +484,7 @@ function render(focusLoading = false) {
   }
   const { report: r, bytes, name } = opened;
   if (comparing && !plain) {
-    compareReview(r);
+    main.append(comparison ??= compareReview(r));
     return;
   }
   const title = el("section", "", "inspection-heading");
@@ -726,7 +729,7 @@ function compareReview(r: Report) {
     section.append(grid);
   }
   section.append(button("Back to the landing page", reset));
-  main.append(section);
+  return section;
 }
 function jumpToEvent(index: number) {
   pause();
@@ -1318,6 +1321,7 @@ function plainReport(r: Report) {
         steps.append(button(label, () => {
           pause();
           plain = false;
+          comparing = false;
           cursor = index;
           selectedUnit = defect.unitId;
           selectedFinding = defect.id;

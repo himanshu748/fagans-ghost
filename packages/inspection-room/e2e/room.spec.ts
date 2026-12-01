@@ -44,6 +44,22 @@ test("replay shortcuts do not consume keys on the comparison", async ({ page }) 
   await expect(summary).toBeFocused();
 });
 
+test("comparison keeps answers and disclosures after motion and report changes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare reviews" }).click();
+  const comparison = page.locator(".review-compare");
+  await comparison.getByRole("checkbox").first().check();
+  await comparison.locator("summary").first().click();
+  await comparison.locator(".review-formal summary").click();
+  await page.getByLabel("Reduce motion").click();
+  await expect(comparison.getByRole("checkbox").first()).toBeChecked();
+  await page.getByRole("button", { name: "Report view" }).click();
+  await page.getByRole("button", { name: "Room view" }).click();
+  await expect(comparison.getByRole("checkbox").first()).toBeChecked();
+  await expect(comparison.locator("details").first()).not.toHaveAttribute("open");
+  await expect(comparison.locator(".review-formal")).toHaveAttribute("open", "");
+});
+
 test("keyboard navigation skips the visually hidden report input", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Shortcuts ?" }).focus();
