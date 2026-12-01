@@ -10,7 +10,13 @@ A local, deterministic MCP server enforces the phases and keeps the record. The 
 
 ![The stage at event 31, with an excerpt from the Reader's actual U023 paraphrase and a highlighted seat](docs/screenshots/stage-desktop.png)
 
-In the hosted viewer, select **Enter the demo inspection** or open a specific moment: [Reading](https://himanshu748.github.io/fagans-ghost/?demo=reading), [Finding](https://himanshu748.github.io/fagans-ghost/?demo=finding), [Decision](https://himanshu748.github.io/fagans-ghost/?demo=decision). The replay shows the Author's false-positive waiver for D001. The video labels the [recorded Codex inspection and separate live Kiro hook experiments](KIRO_USAGE.md). [View the Kiroween entry](https://devpost.com/software/fagan-s-ghost).
+### See the evidence in three steps
+
+1. Open the [finding](https://himanshu748.github.io/fagans-ghost/?demo=finding). Expand **Source code and evidence** to see what the inspector flagged and why.
+2. Choose **See the Author’s decision**. D001 remains **waived** as a false positive; it was not fixed.
+3. Choose **See the follow-up checks**. The build and test outcomes are shown separately from the inspection verdict. Open **Report view** to trace the finding back to its reading and evidence.
+
+The bundled inspection was recorded by Codex role agents using the real MCP server. The [Kiro hook experiments](KIRO_USAGE.md) are separate evidence. [View the Kiroween entry](https://devpost.com/software/fagan-s-ghost).
 
 [Kiroween build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) · [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/)
 
@@ -32,7 +38,7 @@ In the replay highlights, **See the Author’s decision** opens the recorded dis
 
 Open **Browse all events** for the full event picker and phases, or expand **Source code and evidence** to read the full paraphrase and see the diff. **Report view** opens the plain listing, where each finding links to its recorded reading, log, Author decision and follow-up when available. Reduced motion follows the operating system and can also be enabled in the viewer.
 
-This build accepts `?demo=reading`, `?demo=finding`, and `?demo=decision` on the viewer URL. These links open the corresponding moment in the bundled record so a reviewer can go straight to the evidence.
+This checkout accepts `?demo=reading`, `?demo=finding`, `?demo=author`, and `?demo=followup` on the viewer URL. `?demo=decision` retains its original landing point at follow-up in the bundled record.
 
 The bundled record is an actual inspection of this repository: 501 changed lines, 40 Reader paraphrases and one major finding, D001, concerning Git's attached `-C/path` option. The [verification note](docs/inspections/insp-0001-D001-verification.md) shows that Git rejects this syntax, so the human Author explicitly waived D001 as a false positive. It was conducted by **Codex role agents**, using the real MCP server after Kiro reached its usage limit. Its current phase is **Closed**: follow-up reran the build and tests successfully, with D001 retained as **waived**, not fixed or exorcised. See [the exported record](.fagan/inspections/insp-0001/report.json) and [Kiro usage](KIRO_USAGE.md) for provenance.
 

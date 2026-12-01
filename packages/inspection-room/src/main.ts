@@ -111,7 +111,10 @@ let selectedFinding: string | null = null;
 let loading = false;
 let error = "";
 let retryLoad: (() => void) | null = null;
-type DemoHighlight = "reading" | "finding" | "decision";
+const demoHighlights = ["reading", "finding", "author", "followup", "decision"] as const;
+type DemoHighlight = typeof demoHighlights[number];
+const isDemoHighlight = (value: string | null): value is DemoHighlight =>
+  demoHighlights.some((highlight) => highlight === value);
 function pause() {
   playing = false;
   if (timer) clearInterval(timer);
@@ -1322,4 +1325,4 @@ const params = new URL(location.href).searchParams;
 const reportUrl = params.get("report");
 const highlight = params.get("demo");
 if (reportUrl) void load((s) => fetchReport(reportUrl, location.href, s), reportUrl);
-else if (highlight === "reading" || highlight === "finding" || highlight === "decision") openDemo(highlight);
+else if (isDemoHighlight(highlight)) openDemo(highlight);
