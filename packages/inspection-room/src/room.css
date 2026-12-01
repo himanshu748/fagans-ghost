@@ -1,3 +1,29 @@
+.review-compare {
+  max-width: 76rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.review-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.review-compare fieldset,
+.review-formal {
+  margin: 0;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid currentColor;
+}
+.review-compare label {
+  display: block;
+  margin: 0.75rem 0;
+}
+.review-compare pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* The seance parlour: dark room, letterpress board, gliding planchette. */
 .room-view {
   --room-ink: #f0e4c8;

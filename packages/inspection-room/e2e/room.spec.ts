@@ -15,6 +15,53 @@ test("landing can open the recorded finding directly", async ({ page }) => {
   await expect(page.getByText("See the Author’s decision", { exact: true })).toBeVisible();
 });
 
+test("compare a checklist against the bundled decision and open linked evidence", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare reviews" }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Compare reviews on one diff" })).toBeVisible();
+  await main.getByRole("checkbox").first().check();
+  await expect(main.locator(".review-compare pre").first()).toContainText("306");
+  await expect(main.locator(".review-compare pre").first()).toContainText(/- 248 .*as string/);
+  await expect(main.locator(".review-compare pre").first()).toContainText(/\+ 306 .*as ShellWord/);
+  await main.getByText("2. Reveal the formal inspection", { exact: true }).click();
+  await expect(main.getByText("D001 · Bound by the Author: waived", { exact: true })).toBeVisible();
+  await expect(main.locator(".review-formal pre")).toContainText("False positive: Git requires a separate");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ fullPage: true, path: process.env.FEATURE_SCREENSHOTS
+    ? `${process.env.FEATURE_SCREENSHOTS}/fagan-compare-${info.project.name}.png`
+    : info.outputPath("comparison.png") });
+  await main.getByRole("button", { name: "Author’s decision", exact: true }).click();
+  await expect(main.getByRole("region", { name: "Inspection stage" })).toBeVisible();
+});
+
+test("replay shortcuts do not consume keys on the comparison", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare reviews" }).click();
+  const summary = page.locator(".review-compare summary").first();
+  await summary.focus();
+  expect(await summary.evaluate((node) => ["ArrowDown", "ArrowRight", " "].every((key) =>
+    node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+  ))).toBe(true);
+  await expect(summary).toBeFocused();
+});
+
+test("comparison keeps answers and disclosures after motion and report changes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare reviews" }).click();
+  const comparison = page.locator(".review-compare");
+  await comparison.getByRole("checkbox").first().check();
+  await comparison.locator("summary").first().click();
+  await comparison.locator(".review-formal summary").click();
+  await page.getByLabel("Reduce motion").click();
+  await expect(comparison.getByRole("checkbox").first()).toBeChecked();
+  await page.getByRole("button", { name: "Report view" }).click();
+  await page.getByRole("button", { name: "Room view" }).click();
+  await expect(comparison.getByRole("checkbox").first()).toBeChecked();
+  await expect(comparison.locator("details").first()).not.toHaveAttribute("open");
+  await expect(comparison.locator(".review-formal")).toHaveAttribute("open", "");
+});
+
 test("keyboard navigation skips the visually hidden report input", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Shortcuts ?" }).focus();

@@ -58,7 +58,7 @@ const motion = el("input");
 motion.type = "checkbox";
 motion.addEventListener("change", () => {
   applyMotion();
-  render();
+  if (!comparing || plain) render();
 });
 motionLabel.append(motion, " Reduce motion");
 topActions.append(motionLabel, helpButton, viewButton);
@@ -110,6 +110,8 @@ let generation = 0;
 let controller: AbortController | undefined;
 let selectedUnit: string | null = null;
 let selectedFinding: string | null = null;
+let comparing = false;
+let comparison: HTMLElement | undefined;
 let loading = false;
 let error = "";
 let retryLoad: (() => void) | null = null;
@@ -132,6 +134,8 @@ function reset() {
   pause();
   abortLoading();
   opened = null;
+  comparing = false;
+  comparison = undefined;
   cursor = 0;
   plain = false;
   disposition = "";
@@ -167,7 +171,7 @@ function play() {
 async function load(
   read: (signal: AbortSignal) => Promise<ArrayBuffer>,
   name: string,
-  options: { bundled?: boolean; highlight?: DemoHighlight | undefined } = {},
+  options: { bundled?: boolean; highlight?: DemoHighlight | undefined; compare?: boolean } = {},
 ) {
   pause();
   controller?.abort();
@@ -199,6 +203,8 @@ async function load(
     const next = loadReport(text);
     if (current !== generation) return;
     opened = { report: next, bytes, name, bundled: options.bundled === true };
+    comparing = options.compare === true;
+    comparison = undefined;
     disposition = "";
     const { highlight } = options;
     cursor = highlight ? Math.max(0, replayHighlights(next)[highlight]) : 0;
@@ -244,7 +250,7 @@ fileInput.addEventListener("change", () => {
   fileInput.value = "";
 });
 topActions.append(fileInput);
-const openDemo = (highlight?: DemoHighlight) =>
+const openDemo = (highlight?: DemoHighlight, compare = false) =>
   void load(
     (s) =>
       fetchReport(
@@ -253,7 +259,7 @@ const openDemo = (highlight?: DemoHighlight) =>
         s,
       ),
     "Bundled demo · Codex role agents",
-    { bundled: true, highlight },
+    { bundled: true, highlight, compare },
   );
 const demo = () => openDemo();
 function download(name: string, data: BlobPart, type: string) {
@@ -477,6 +483,10 @@ function render(focusLoading = false) {
     return;
   }
   const { report: r, bytes, name } = opened;
+  if (comparing && !plain) {
+    main.append(comparison ??= compareReview(r));
+    return;
+  }
   const title = el("section", "", "inspection-heading");
   const caseDetails = el("div", "", "case-details");
   const caseTag = el("div", "", "case-tag");
@@ -545,6 +555,7 @@ function landing() {
     button("Enter the demo inspection →", demo, "primary"),
     button("Jump to the recorded finding", () => openDemo("finding")),
     button("Open a report", () => fileInput.click()),
+    button("Compare reviews", () => openDemo("finding", true)),
   );
   copy.append(
     actions,
@@ -666,6 +677,63 @@ function landing() {
     ),
   );
   main.append(demoNote);
+}
+function compareReview(r: Report) {
+  const section = el("section", "", "review-compare");
+  section.append(
+    el("p", "Bundled inspection · recorded Codex roles", "eyebrow"),
+    el("h1", "Compare reviews on one diff"),
+    el("p", "Try a checklist on the same change, then reveal how the formal inspection handled its finding. This is a comparison exercise, not a measured result against another reviewer."),
+  );
+  const defect = replayHighlights(r).defect;
+  const unit = r.packet.units.find((entry) => entry.id === defect?.unitId);
+  if (!defect || !unit) {
+    section.append(el("p", "No linked recorded finding to compare."));
+  } else {
+    const grid = el("div", "", "review-compare-grid");
+    const checklist = el("fieldset");
+    checklist.append(el("legend", "1. Review with the checklist"));
+    const policy = r.checklists.find((entry) => entry.items.some((item) => item.id === defect.checklistItemId));
+    const linked = policy?.items.find((item) => item.id === defect.checklistItemId);
+    const questions = linked ? [linked, ...(policy?.items.filter((item) => item.id !== linked.id).slice(0, 2) ?? [])] : [];
+    questions.forEach((item) => {
+      const check = el("input");
+      check.type = "checkbox";
+      const question = el("label");
+      question.append(check, " ", item.question);
+      checklist.append(question);
+    });
+    const source = el("details");
+    source.open = true;
+    source.append(el("summary", `${unit.id} · ${unit.file}`));
+    const readLine = (line: (typeof unit.lines)[number]) => defect.location.side === "new" ? line.newNo : line.oldNo;
+    const first = unit.lines.findIndex((line) => (readLine(line) ?? -1) >= defect.location.lineStart);
+    const last = unit.lines.findLastIndex((line) => readLine(line) !== null && readLine(line)! <= defect.location.lineEnd);
+    const lines = first < 0 || last < first ? [] : unit.lines.slice(Math.max(0, first - 2), last + 3);
+    source.append(el("pre", lines.map((line) =>
+      `${line.kind === "add" ? "+" : line.kind === "del" ? "-" : " "} ${line.newNo ?? line.oldNo}  ${line.text}`,
+    ).join("\n")));
+    checklist.append(source);
+
+    const formal = el("details", "", "review-formal");
+    formal.append(el("summary", "2. Reveal the formal inspection"));
+    formal.append(el("p", `${defect.id} · ${defectStatus(r, defect)}`));
+    const outcome = el("pre", renderFindingReceipt(r, defect));
+    formal.append(outcome);
+    const evidence = el("div", "", "actions");
+    for (const { index, label } of findingTrail(r, defect, { includeEarlierFollowup: true })) {
+      evidence.append(button(label, () => {
+        comparing = false;
+        jumpToEvent(index);
+        main.focus();
+      }));
+    }
+    formal.append(evidence);
+    grid.append(checklist, formal);
+    section.append(grid);
+  }
+  section.append(button("Back to the landing page", reset));
+  return section;
 }
 function jumpToEvent(index: number) {
   pause();
@@ -1257,6 +1325,7 @@ function plainReport(r: Report) {
         steps.append(button(label, () => {
           pause();
           plain = false;
+          comparing = false;
           cursor = index;
           selectedUnit = defect.unitId;
           selectedFinding = defect.id;
@@ -1343,7 +1412,9 @@ document.addEventListener("keydown", (e) => {
     pause();
     plain = !plain;
     render();
+    return;
   }
+  if (comparing && !plain) return;
   const target = e.target instanceof HTMLElement ? e.target : null;
   const inSource = target?.closest(".code-block, .greenbar");
   if (!plain && e.key === " " && !inSource && !target?.closest("button, a, summary")) {
