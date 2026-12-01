@@ -13,6 +13,7 @@ import {
   MAX_BYTES,
   ReportRequestError,
   replayHighlights,
+  renderFindingReceipt,
   renderReportTxt,
   type Report,
   type Defect,
@@ -1227,6 +1228,13 @@ function plainReport(r: Report) {
       }
       card.append(steps);
     }
+    const actions = el("div", "", "actions");
+    const receipt = button("Download finding receipt", () =>
+      download(`${r.inspection.id}-${defect.id}.txt`, renderFindingReceipt(r, defect), "text/plain;charset=utf-8"),
+    );
+    receipt.setAttribute("aria-label", `Download finding receipt for ${defect.id}`);
+    actions.append(receipt);
+    card.append(actions);
     section.append(card);
   }
   section.append(el("h2", "Rework and follow-up"));

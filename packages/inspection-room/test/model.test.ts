@@ -7,6 +7,7 @@ import {
   loadReport,
   MAX_BYTES,
   replayHighlights,
+  renderFindingReceipt,
   reportUrl,
 } from "../src/model.js";
 const text = readFileSync(
@@ -102,6 +103,46 @@ describe("Inspection Room report boundary", () => {
     expect(findingTrail(fixture, other).map(({ label }) => label)).toEqual([
       "Reader’s paraphrase", "Finding logged",
     ]);
+  });
+  it("cites the original path for old-side findings on a rename", () => {
+    const fixture = structuredClone(report);
+    const defect = fixture.defects.defects[0]!;
+    const file = fixture.packet.files.find((item) => item.path === defect.location.file)!;
+    const unit = fixture.packet.units.find((item) => item.id === defect.unitId)!;
+    const line = unit.lines.find((item) => item.oldNo !== null)!.oldNo!;
+    file.oldPath = "src/original.ts";
+    file.status = "renamed";
+    defect.location = { ...defect.location, side: "old", lineStart: line, lineEnd: line };
+    const loaded = loadReport(JSON.stringify(fixture));
+    expect(renderFindingReceipt(loaded, loaded.defects.defects[0]!))
+      .toContain(`Source: src/original.ts:${line}–${line} (old side`);
+  });
+  it("cites an earlier failed follow-up after the Author revises the decision", () => {
+    const fixture = structuredClone(report);
+    const defect = fixture.defects.defects[0]!;
+    const attempt = fixture.followup.attempts[0]!;
+    const followup = fixture.events.find((event) => event.tool === "follow_up")!;
+    const originalDecision = fixture.events.find((event) => event.tool === "record_rework")!;
+    const revision = { ...originalDecision, seq: fixture.events.at(-1)!.seq + 1, at: "2026-11-17T06:10:00.000Z" };
+    originalDecision.data = { items: [{ defect_id: defect.id, resolution: "fixed", note: "Attempted correction" }] };
+    attempt.defects[0]!.status = "fixed_unverified";
+    attempt.passed = false;
+    attempt.checks.build.passed = false;
+    attempt.checks.build.exitCode = 1;
+    attempt.blocking = [defect.id];
+    followup.phase = "Rework";
+    followup.data = { attempt: attempt.n, passed: false, blocking: [defect.id] };
+    fixture.inspection.phase = "Rework";
+    fixture.inspection.timestamps.closedAt = null;
+    fixture.rework.items[0]!.recordedAt = revision.at;
+    fixture.events.push(revision);
+    fixture.exportedAt = revision.at;
+
+    const loaded = loadReport(JSON.stringify(fixture));
+    const receipt = renderFindingReceipt(loaded, loaded.defects.defects[0]!);
+    expect(receipt).toContain("Author’s decision: waived");
+    expect(receipt).toContain("Follow-up attempt 1 (before the latest Author decision): finding recorded as fixed_unverified. Build: failed; tests: passed.");
+    expect(receipt).toContain(`#${followup.seq} · Follow-up result · ${followup.at}`);
   });
   it("IR-R5 replays the actual Author waiver and passing follow-up", () => {
     const defect = report.defects.defects[0]!;

@@ -248,7 +248,7 @@ export function replayHighlights(report: Report) {
 }
 
 /** Locate the recorded evidence for a specific finding in the full report. */
-export function findingTrail(report: Report, defect: Defect) {
+export function findingTrail(report: Report, defect: Defect, { includeEarlierFollowup = false } = {}) {
   const { events } = report;
   const finding = events.findIndex(
     (event) => event.tool === "log_defect" && event.data["defect_id"] === defect.id,
@@ -268,7 +268,7 @@ export function findingTrail(report: Report, defect: Defect) {
     && event.tool === "record_rework" && Array.isArray(event.data["items"])
     && event.data["items"].some((item) => item && typeof item === "object"
       && !Array.isArray(item) && item["defect_id"] === defect.id));
-  const followup = events.findLastIndex((event, index) => index > Math.max(finding, author)
+  const followup = events.findLastIndex((event, index) => index > (includeEarlierFollowup ? finding : Math.max(finding, author))
     && (event.tool === "follow_up" || event.tool === "cli:follow-up")
     && typeof event.data["attempt"] === "number" && attempts.has(event.data["attempt"]));
   return [
@@ -277,6 +277,56 @@ export function findingTrail(report: Report, defect: Defect) {
     { index: author, label: "Author’s decision" },
     { index: followup, label: "Follow-up result" },
   ].filter(({ index }) => index >= 0);
+}
+
+export function renderFindingReceipt(report: Report, defect: Defect): string {
+  const { inspection, exportedAt } = report;
+  const trail = findingTrail(report, defect, { includeEarlierFollowup: true }).sort((a, b) => a.index - b.index);
+  const cite = (label: string) => {
+    const step = trail.find((entry) => entry.label === label);
+    return step && report.events[step.index];
+  };
+  const readingEvent = cite("Reader’s paraphrase");
+  const reading = report.readings.readings.find((item) => item.id === readingEvent?.data["reading_id"]);
+  const decision = reworkAt(report, report.events.length - 1).find((item) => item.defectId === defect.id);
+  const followupEvent = cite("Follow-up result");
+  const decisionEvent = cite("Author’s decision");
+  const earlierFollowup = followupEvent && decisionEvent && followupEvent.seq < decisionEvent.seq;
+  const followup = report.followup.attempts.find((item) => item.n === followupEvent?.data["attempt"]);
+  const result = followup?.defects.find((item) => item.defectId === defect.id);
+  const check = (value: NonNullable<typeof followup>["checks"]["build"]) =>
+    !value.ran ? "not run" : value.passed ? "passed" : "failed";
+  const { file, lineStart, lineEnd, side } = defect.location;
+  const sourcePath = side === "old"
+    ? report.packet.files.find((entry) => entry.path === file)?.oldPath ?? file
+    : file;
+  return [
+    `Finding receipt · ${inspection.id} / ${defect.id}`,
+    `Inspection: ${inspection.title}`,
+    `Report exported: ${exportedAt}`,
+    `Reviewed Git range: ${inspection.range.baseSha} → ${inspection.range.headSha ?? "working tree"}`,
+    "",
+    `Source: ${sourcePath}:${lineStart}–${lineEnd} (${side} side, ${defect.unitId})`,
+    `Finding: ${defect.severity} · ${defect.type} · raised by ${defect.raisedBy}`,
+    defect.description,
+    "",
+    reading ? `Reader’s paraphrase (${reading.id}): ${reading.paraphrase}` : "No earlier Reader paraphrase linked in the event log.",
+    `Disposition: ${defectStatus(report, defect)}`,
+    decision ? `Author’s decision: ${decision.resolution}${decision.reason || decision.note ? ` — ${decision.reason || decision.note}` : ""}` : "No Author decision recorded.",
+    followup && result
+      ? `Follow-up attempt ${followup.n}${earlierFollowup ? " (before the latest Author decision)" : ""}: finding recorded as ${result.status}. Build: ${check(followup.checks.build)}; tests: ${check(followup.checks.tests)}.`
+      : "No follow-up result recorded for this finding.",
+    "",
+    "Evidence in the original JSON event log:",
+    ...trail.map(({ index, label }) => {
+      const event = report.events[index]!;
+      return `#${event.seq} · ${label} · ${event.at}`;
+    }),
+    ...(!trail.length ? ["No finding events linked in the report."] : []),
+    "",
+    "This excerpt is not the full inspection record. Use the original JSON to review the cited events.",
+    "",
+  ].join("\n");
 }
 
 export function eventName(tool: string): string {
