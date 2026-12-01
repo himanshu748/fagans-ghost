@@ -1,5 +1,7 @@
 import "./style.css";
 import "./room.css";
+import gateReceipt from "../../../docs/experiments/2026-11-17-real-gate.json" with { type: "json" };
+import decisionReceipt from "../../../docs/inspections/insp-0001-author-decision.json" with { type: "json" };
 import {
   atEvent,
   reworkAt,
@@ -98,7 +100,7 @@ osMotion.addEventListener("change", () => {
   render();
 });
 applyMotion();
-let opened: { report: Report; bytes: ArrayBuffer; name: string; bundled: boolean } | null = null;
+let opened: { report: Report; bytes: ArrayBuffer; name: string; bundled: boolean; judgePath: boolean } | null = null;
 let cursor = 0;
 let plain = false;
 let disposition = "";
@@ -171,7 +173,7 @@ function play() {
 async function load(
   read: (signal: AbortSignal) => Promise<ArrayBuffer>,
   name: string,
-  options: { bundled?: boolean; highlight?: DemoHighlight | undefined; compare?: boolean } = {},
+  options: { bundled?: boolean; highlight?: DemoHighlight | undefined; compare?: boolean; judgePath?: boolean } = {},
 ) {
   pause();
   controller?.abort();
@@ -202,7 +204,7 @@ async function load(
     }
     const next = loadReport(text);
     if (current !== generation) return;
-    opened = { report: next, bytes, name, bundled: options.bundled === true };
+    opened = { report: next, bytes, name, bundled: options.bundled === true, judgePath: options.judgePath === true };
     comparing = options.compare === true;
     comparison = undefined;
     disposition = "";
@@ -250,7 +252,7 @@ fileInput.addEventListener("change", () => {
   fileInput.value = "";
 });
 topActions.append(fileInput);
-const openDemo = (highlight?: DemoHighlight, compare = false) =>
+const openDemo = (highlight?: DemoHighlight, compare = false, judgePath = false) =>
   void load(
     (s) =>
       fetchReport(
@@ -259,7 +261,7 @@ const openDemo = (highlight?: DemoHighlight, compare = false) =>
         s,
       ),
     "Bundled demo · Codex role agents",
-    { bundled: true, highlight, compare },
+    { bundled: true, highlight, compare, judgePath },
   );
 const demo = () => openDemo();
 function download(name: string, data: BlobPart, type: string) {
@@ -505,7 +507,9 @@ function render(focusLoading = false) {
   );
   const status = el(
     "p",
-    r.inspection.phase === "Closed"
+    opened.judgePath && !plain
+      ? `Replay phase: ${atEvent(r, cursor).event?.phase ?? "not recorded"}.`
+      : r.inspection.phase === "Closed"
       ? "Inspection closed."
       : `Inspection still in ${r.inspection.phase}. Unreached phases are not completed.`,
     "phase-banner",
@@ -525,6 +529,7 @@ function render(focusLoading = false) {
   title.append(caseDetails);
   if (plain) title.append(actions);
   main.append(title);
+  if (opened.judgePath && !plain) main.append(recordedInspection(r));
   if (plain) plainReport(r);
   else room(r, actions);
   if (focused) {
@@ -556,6 +561,7 @@ function landing() {
     button("Jump to the recorded finding", () => openDemo("finding")),
     button("Open a report", () => fileInput.click()),
     button("Compare reviews", () => openDemo("finding", true)),
+    button("Replay the recorded inspection", () => openDemo("finding", false, true)),
   );
   copy.append(
     actions,
@@ -678,6 +684,52 @@ function landing() {
   );
   main.append(demoNote);
 }
+function recordedInspection(r: Report) {
+  const path = el("section", "", "pitch");
+  path.setAttribute("aria-labelledby", "recorded-inspection-title");
+  const heading = el("h2", "Recorded inspection in three steps");
+  heading.id = "recorded-inspection-title";
+  path.append(
+    heading,
+    el("p", "Replay of the Codex role-agent inspection and a recorded direct hook evaluation. No new Kiro run, shell command, or inspection is performed."),
+  );
+  const { reading, finding, author, followup, defect } = replayHighlights(r);
+  const handoff = r.events[finding];
+  const grid = el("ol", "", "pitch-grid");
+  const stage = (title: string, detail: string) => {
+    const item = el("li");
+    item.append(el("h3", title), el("p", detail));
+    grid.append(item);
+    return item;
+  };
+  const shortcut = (label: string, index: number) => {
+    const control = button(label, () => jumpToEvent(index));
+    control.dataset["focus"] = `recorded-inspection-${index}`;
+    if (cursor === index) control.setAttribute("aria-current", "step");
+    return control;
+  };
+  const roles = stage("Role handoff", `The Reader covered ${r.readings.readings.length} units. The Logic inspector raised ${defect?.id}; the ${handoff?.role} logged it at event ${handoff?.seq}.`);
+  roles.append(
+    shortcut("Show Reader’s evidence", reading),
+    shortcut("Show Scribe’s entry", finding),
+  );
+  const gate = stage("Hook stop", `Direct hook evaluation exited ${gateReceipt.exitCode}. Commit count remained ${gateReceipt.commitsBefore} → ${gateReceipt.commitsAfter}. The recorded command was not executed by Git.`);
+  gate.append(el("blockquote", gateReceipt.stderr.trim()));
+  const verdict = stage("Verdict", author >= 0 && cursor >= author
+    ? `${decisionReceipt.decision.defectId} was waived as a false positive, not fixed.`
+    : "The Author has not recorded a decision at this replay step.");
+  if (author >= 0 && cursor >= author)
+    verdict.append(el("blockquote", decisionReceipt.decision.reason));
+  if (followup >= 0 && cursor >= followup) {
+    const { build, tests } = decisionReceipt.followUp.checks;
+    verdict.append(el("p", `${r.events[followup]?.phase}. Follow-up build: ${build.passed ? "passed" : "failed"}; tests: ${tests.passed ? "passed" : "failed"}.`));
+  }
+  if (author >= 0) verdict.append(shortcut("Show Author’s decision", author));
+  if (followup >= 0) verdict.append(shortcut("Show follow-up event", followup));
+  path.append(grid);
+  return path;
+}
+
 function compareReview(r: Report) {
   const section = el("section", "", "review-compare");
   section.append(
