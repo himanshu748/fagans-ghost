@@ -797,6 +797,14 @@ function replayScene(
     : current ? headings[current.tool] ?? eventName(current.tool) : "No recorded events";
   copy.append(active, el("h2", heading));
   const caption = el("div", "", "scene-caption");
+  if (result && state.attempt) {
+    const { build, tests } = state.attempt.checks;
+    const checkStatus = (check: typeof build) => !check.ran ? "not run" : check.passed ? "passed" : "failed";
+    const outcomes = el("ul");
+    outcomes.setAttribute("aria-label", "Follow-up command results");
+    outcomes.append(el("li", `Build: ${checkStatus(build)}`), el("li", `Tests: ${checkStatus(tests)}`));
+    caption.append(el("p", "The inspection exit rule is separate from the build and test results.", "scene-note"), outcomes);
+  }
   if (reading) caption.append(readingPassage(reading, true));
   else {
     const note = sceneNote(r, state);

@@ -372,6 +372,25 @@ test("inspection highlights separate the human decision from its follow-up check
   await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
 });
 
+test("a closed inspection distinguishes failed and skipped checks from its exit result", async ({ page }) => {
+  const report = parseReport(realText);
+  const attempt = report.followup.attempts[0]!;
+  attempt.checks.build = { ran: true, passed: false, exitCode: 1, durationMs: 10 };
+  attempt.checks.tests = { ran: false, passed: false, exitCode: null, durationMs: null };
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "failed-and-skipped-checks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  await page.getByRole("button", { name: "See the follow-up checks" }).click();
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
+  await expect(stage.getByText("Build: failed", { exact: true })).toBeVisible();
+  await expect(stage.getByText("Tests: not run", { exact: true })).toBeVisible();
+  await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+});
+
 test("retrying a remote report preserves the requested evidence link", async ({ page }) => {
   let requests = 0;
   await page.route("**/demo/report.json", async (route) => {
