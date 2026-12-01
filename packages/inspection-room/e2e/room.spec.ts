@@ -351,6 +351,14 @@ test("bundled evidence links open at the requested inspection moment", async ({ 
   await page.goto("/?demo=finding");
   await expect(stage.getByRole("heading", { name: "A possible problem" })).toBeVisible();
 
+  await page.goto("/?demo=author");
+  await expect(stage.getByRole("heading", { name: "The Author responds" })).toBeVisible();
+  await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+
+  await page.goto("/?demo=followup");
+  await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "See the follow-up checks" })).toHaveAttribute("aria-current", "step");
+
   await page.goto("/?demo=decision");
   await expect(stage.getByText("The Author waived D001.")).toBeVisible();
   await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
