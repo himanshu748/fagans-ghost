@@ -155,29 +155,29 @@ export function atEvent(report: Report, cursor: number) {
     .at(-1);
   return { event, at, unit, readings, defects, attempt };
 }
+export function eventRework(event: Report["events"][number] | undefined): ReworkItem[] {
+  if (event?.tool !== "record_rework" || !Array.isArray(event.data["items"])) return [];
+  const items = new Map<string, ReworkItem>();
+  for (const value of event.data["items"]) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const { defect_id, resolution, note, reason } = value;
+    if (typeof defect_id !== "string" || (resolution !== "fixed" && resolution !== "waived")) continue;
+    items.set(defect_id, {
+      defectId: defect_id,
+      resolution,
+      note: typeof note === "string" ? note : null,
+      reason: typeof reason === "string" ? reason : null,
+      recordedAt: event.at,
+    });
+  }
+  return [...items.values()];
+}
+
 /** Rework is upserted on disk. Its events retain earlier Author decisions for replay. */
 export function reworkAt(report: Report, cursor: number): ReworkItem[] {
   const items = new Map<string, ReworkItem>();
-  for (const event of report.events.slice(0, cursor + 1)) {
-    if (event.tool !== "record_rework" || !Array.isArray(event.data["items"]))
-      continue;
-    for (const value of event.data["items"]) {
-      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-      const { defect_id, resolution, note, reason } = value;
-      if (
-        typeof defect_id !== "string" ||
-        (resolution !== "fixed" && resolution !== "waived")
-      )
-        continue;
-      items.set(defect_id, {
-        defectId: defect_id,
-        resolution,
-        note: typeof note === "string" ? note : null,
-        reason: typeof reason === "string" ? reason : null,
-        recordedAt: event.at,
-      });
-    }
-  }
+  for (const event of report.events.slice(0, cursor + 1))
+    for (const item of eventRework(event)) items.set(item.defectId, item);
   return [...items.values()];
 }
 export function defectStatus(
@@ -244,7 +244,7 @@ export function replayHighlights(report: Report) {
   const followup = events.findLastIndex((event, index) => index > Math.max(finding, author)
     && (event.tool === "follow_up" || event.tool === "cli:follow-up")
     && typeof event.data["attempt"] === "number" && attempts.has(event.data["attempt"]));
-  return { reading: related >= 0 ? related : firstReading, finding, decision: followup >= 0 ? followup : author, defect };
+  return { reading: related >= 0 ? related : firstReading, finding, author, followup, decision: followup >= 0 ? followup : author, defect };
 }
 
 /** Locate the recorded evidence for a specific finding in the full report. */

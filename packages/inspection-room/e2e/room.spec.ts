@@ -356,6 +356,99 @@ test("bundled evidence links open at the requested inspection moment", async ({ 
   await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
 });
 
+test("inspection highlights separate the human decision from its follow-up checks", async ({ page }) => {
+  await page.goto("/?demo=finding");
+  const highlights = page.getByRole("navigation", { name: "Inspection highlights" });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  const decision = highlights.getByRole("button", { name: "See the Author’s decision" });
+  await decision.click();
+  await expect(decision).toHaveAttribute("aria-current", "step");
+  await expect(stage.getByRole("heading", { name: "The Author responds" })).toBeVisible();
+  await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+
+  const followup = highlights.getByRole("button", { name: "See the follow-up checks" });
+  await followup.click();
+  await expect(followup).toHaveAttribute("aria-current", "step");
+  await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
+});
+
+test("a closed inspection distinguishes failed and skipped checks from its exit result", async ({ page }) => {
+  const report = parseReport(realText);
+  const attempt = report.followup.attempts[0]!;
+  attempt.checks.build = { ran: true, passed: false, exitCode: 1, durationMs: 10 };
+  attempt.checks.tests = { ran: false, passed: false, exitCode: null, durationMs: null };
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "failed-and-skipped-checks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  await page.getByRole("button", { name: "See the follow-up checks" }).click();
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await expect(stage.getByRole("heading", { name: "Follow-up passed" })).toBeVisible();
+  await expect(stage.getByText("Build: failed", { exact: true })).toBeVisible();
+  await expect(stage.getByText("Tests: not run", { exact: true })).toBeVisible();
+  await expect(stage.getByText("The Author waived D001.")).toBeVisible();
+});
+
+test("the Author's recorded fix note is visible on the decision and its linked finding", async ({ page }) => {
+  const note = "Changed the parser to use Git's separate directory argument.";
+  const report = parseReport(realText);
+  Object.assign(report.rework.items[0]!, { resolution: "fixed", note, reason: null });
+  const decision = report.events.find((event) => event.tool === "record_rework")!;
+  decision.data["items"] = [{ defect_id: "D001", resolution: "fixed", note, reason: null }];
+  report.followup.attempts[0]!.defects[0]!.status = "verified";
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "author-fix.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await page.getByRole("button", { name: "See the Author’s decision" }).click();
+  await expect(stage.getByText(note, { exact: true })).toBeVisible();
+  await stage.getByRole("button", { name: "See the finding in the code" }).click();
+  await expect(page.getByRole("article", { name: "D001, major defect" }).getByText(`Author's fix note: ${note}`)).toBeVisible();
+});
+
+test("a later Author event shows and links its own finding rather than the first fix", async ({ page }) => {
+  const report = parseReport(realText);
+  const first = report.defects.defects[0]!;
+  const firstFinding = report.events.find((event) => event.tool === "log_defect")!;
+  const firstDecision = report.events.find((event) => event.tool === "record_rework")!;
+  const firstNote = "Fixed the first command.";
+  const secondNote = "Fixed the second command.";
+  const firstFix = { defect_id: "D001", resolution: "fixed", note: firstNote, reason: null };
+  const secondFix = { ...firstFix, defect_id: "D002", note: secondNote };
+  report.defects.defects.push({ ...first, id: "D002", description: "Second finding" });
+  report.events.splice(firstFinding.seq, 0, { ...firstFinding, data: { ...firstFinding.data, defect_id: "D002" } });
+  firstDecision.data["items"] = [firstFix];
+  const secondDecision = {
+    ...firstDecision, at: new Date(Date.parse(firstDecision.at) + 1).toISOString(), data: { items: [secondFix] },
+  };
+  report.events.splice(report.events.indexOf(firstDecision) + 1, 0, secondDecision);
+  report.events.forEach((event, index) => { event.seq = index + 1; });
+  report.rework.items = [firstFix, secondFix].map((fix, index) => ({
+    defectId: fix.defect_id, resolution: "fixed", note: fix.note, reason: null,
+    recordedAt: index === 0 ? firstDecision.at : secondDecision.at,
+  }));
+
+  await page.goto("/");
+  await page.getByLabel("Choose inspection report").setInputFiles({
+    name: "separate-author-fixes.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  const stage = page.getByRole("region", { name: "Inspection stage" });
+  await page.getByRole("button", { name: "See the Author’s decision" }).click();
+  await expect(stage.getByText(firstNote, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next →" }).click();
+  await expect(stage.getByText(secondNote, { exact: true })).toBeVisible();
+  await expect(stage.getByText(firstNote, { exact: true })).toHaveCount(0);
+  await stage.getByRole("button", { name: "See the finding in the code" }).click();
+  await expect(page.getByRole("article", { name: "D002, major defect" })).toBeFocused();
+});
+
 test("retrying a remote report preserves the requested evidence link", async ({ page }) => {
   let requests = 0;
   await page.route("**/demo/report.json", async (route) => {
@@ -461,7 +554,7 @@ test("finding shortcuts move across reading units and wrap in room and report vi
     buffer: Buffer.from(JSON.stringify(sample)),
   });
   const guide = page.getByRole("navigation", { name: "Inspection highlights" });
-  await guide.getByRole("button", { name: "See the decision" }).click();
+  await guide.getByRole("button", { name: "See the follow-up checks" }).click();
   await expect(page.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveCount(0);
   const firstCard = page.getByRole("article", { name: "D001, major defect" });
   const secondCard = page.getByRole("article", { name: "D002, major defect" });
@@ -515,7 +608,7 @@ test("actual exported inspection: entry, replay, report, keyboard, mobile and co
   await guide.getByRole("button", { name: "Review the finding" }).click();
   await expect(stage.getByRole("heading", { name: "A possible problem" })).toBeVisible();
   await expect(stage.getByText("The Author waived D001.")).toHaveCount(0);
-  await guide.getByRole("button", { name: "See the decision" }).click();
+  await guide.getByRole("button", { name: "See the follow-up checks" }).click();
   await expect(stage.getByText("The Author waived D001.")).toBeVisible();
   await expect(stage.getByText(/A proposed fix passed 14 tests/)).toBeVisible();
   await expect(stage.getByRole("link", { name: "Read the Git test and the human Author’s decision" })).toHaveAttribute("href", /insp-0001-D001-verification\.md$/);

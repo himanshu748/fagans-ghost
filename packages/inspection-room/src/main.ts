@@ -5,6 +5,7 @@ import {
   reworkAt,
   defectStatus,
   eventName,
+  eventRework,
   fetchReport,
   findingTrail,
   fmt,
@@ -797,29 +798,48 @@ function replayScene(
     : current ? headings[current.tool] ?? eventName(current.tool) : "No recorded events";
   copy.append(active, el("h2", heading));
   const caption = el("div", "", "scene-caption");
+  if (result && state.attempt) {
+    const { build, tests } = state.attempt.checks;
+    const checkStatus = (check: typeof build) => !check.ran ? "not run" : check.passed ? "passed" : "failed";
+    const outcomes = el("ul");
+    outcomes.setAttribute("aria-label", "Follow-up command results");
+    outcomes.append(el("li", `Build: ${checkStatus(build)}`), el("li", `Tests: ${checkStatus(tests)}`));
+    caption.append(el("p", "The inspection exit rule is separate from the build and test results.", "scene-note"), outcomes);
+  }
   if (reading) caption.append(readingPassage(reading, true));
   else {
     const note = sceneNote(r, state);
-    const decision = focusDefect && (result || current?.tool === "record_rework")
-      ? reworkAt(r, cursor).find((item) => item.defectId === focusDefect.id) : undefined;
-    if (decision?.resolution === "waived" && decision.reason) {
-      caption.append(
-        el("p", `The Author waived ${decision.defectId}.`, "scene-note decision-lead"),
-        el("p", decision.reason, "scene-note"),
-      );
-      if (opened?.bundled && decision.defectId === "D001") {
-        const explanation = el(
-          "p",
-          "A proposed fix passed 14 tests that checked the hook’s interpretation of command strings. When the investigator tried the same syntax with Git, Git rejected it. The patch was withdrawn.",
-          "scene-note",
+    const decisions = current?.tool === "record_rework" ? eventRework(current)
+      : result && focusDefect ? reworkAt(r, cursor).filter((item) => item.defectId === focusDefect.id) : [];
+    if (!decisions.length && note) caption.append(el("p", note, "scene-note"));
+    for (const decision of decisions) {
+      if (decision.resolution === "waived") {
+        caption.append(el("p", `The Author waived ${decision.defectId}.`, "scene-note decision-lead"));
+        if (decision.reason) caption.append(el("p", decision.reason, "scene-note"));
+        if (opened?.bundled && decision.defectId === "D001") {
+          const explanation = el(
+            "p",
+            "A proposed fix passed 14 tests that checked the hook’s interpretation of command strings. When the investigator tried the same syntax with Git, Git rejected it. The patch was withdrawn.",
+            "scene-note",
+          );
+          const receipt = el("a", "Read the Git test and the human Author’s decision");
+          receipt.href = "https://github.com/himanshu748/fagans-ghost/blob/main/docs/inspections/insp-0001-D001-verification.md";
+          explanation.append(" ", receipt);
+          caption.append(explanation);
+        }
+      } else {
+        caption.append(
+          el("p", `The Author marked ${decision.defectId} fixed.`, "scene-note decision-lead"),
         );
-        const receipt = el("a", "Read the Git test and the human Author’s decision");
-        receipt.href = "https://github.com/himanshu748/fagans-ghost/blob/main/docs/inspections/insp-0001-D001-verification.md";
-        explanation.append(" ", receipt);
-        caption.append(explanation);
+        if (decision.note) caption.append(el("p", decision.note, "scene-note"));
       }
-    } else if (note) caption.append(el("p", note, "scene-note"));
-    if (focusDefect && (current?.tool === "log_defect" || decision)) {
+      const defect = state.defects.find((item) => item.id === decision.defectId);
+      if (defect) {
+        const label = decisions.length > 1 ? `See finding ${defect.id} in the code ↓` : "See the finding in the code ↓";
+        caption.append(button(label, () => revealFinding(defect), "scene-action"));
+      }
+    }
+    if (focusDefect && current?.tool === "log_defect") {
       caption.append(button("See the finding in the code ↓", () => revealFinding(focusDefect), "scene-action"));
     }
   }
@@ -860,7 +880,8 @@ function room(r: Report, actions: HTMLDivElement) {
   for (const [index, label] of [
     [highlights.reading, "Read the change"],
     [highlights.finding, "Review the finding"],
-    [highlights.decision, "See the decision"],
+    [highlights.author, "See the Author’s decision"],
+    [highlights.followup, "See the follow-up checks"],
   ] as const) {
     if (index < 0) continue;
     const link = button(label, () => jumpToEvent(index));
@@ -1127,8 +1148,12 @@ function defectCard(r: Report, d: Defect, index = r.events.length - 1) {
     ),
     el("strong", status),
   );
-  const waiver = reworkAt(r, index).find((x) => x.defectId === d.id);
-  if (waiver?.reason) card.append(el("p", `Author's waiver: ${waiver.reason}`));
+  const decision = reworkAt(r, index).find((x) => x.defectId === d.id);
+  if (decision?.resolution === "waived" && decision.reason) {
+    card.append(el("p", `Author's waiver: ${decision.reason}`));
+  } else if (decision?.resolution === "fixed" && decision.note) {
+    card.append(el("p", `Author's fix note: ${decision.note}`));
+  }
   return card;
 }
 function metricLabel(field: string): string {

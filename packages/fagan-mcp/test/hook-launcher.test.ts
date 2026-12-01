@@ -4,7 +4,7 @@
 // forwarding cases run the real launcher with cwd set to a temp repo, never
 // against this repo's own .fagan store.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { systemClock } from "../src/clock.js";
@@ -14,9 +14,10 @@ import {
   logDefectService,
   openInspection,
   recordReadingService,
+  recordReworkService,
   type ServiceContext,
 } from "../src/service/service.js";
-import { CLI, assertBuilt, fixtureRepo, fixtureConfig } from "./fixture.js";
+import { CALC_V3, CLI, assertBuilt, fixtureRepo, fixtureConfig } from "./fixture.js";
 import { tempDir } from "./helpers.js";
 import { LAUNCHER, REPO_ROOT, loadLauncher, type Launcher } from "./launcher.js";
 
@@ -230,5 +231,23 @@ describe("hook launcher with the built CLI", () => {
     const result = JSON.parse(r.stdout) as { passed: boolean; blocking: string[] };
     expect(result.passed).toBe(false);
     expect(result.blocking).toEqual(["D001"]);
+  });
+
+  it("the after-rework launcher verifies a recorded fix and releases the commit gate", async () => {
+    const root = await reworkRepo();
+    expect(run(LAUNCHER, root, ["hook", "gate"], payload("git commit -m x")).status).toBe(2);
+
+    const event = readFileSync(new URL("./fixtures/kiro-payloads/post-tool-use-record-rework.json", import.meta.url), "utf8")
+      .replaceAll("@REPO@", root);
+    writeFileSync(join(root, "src", "calc.ts"), CALC_V3);
+    await recordReworkService({ cwd: root, clock: systemClock }, JSON.parse(event).tool_input);
+    const followup = run(LAUNCHER, root, ["follow-up", "--latest"], event);
+    expect(followup.status).toBe(0);
+    expect(JSON.parse(followup.stdout)).toMatchObject({
+      phase: "Closed", passed: true, blocking: [],
+      checks: { build: { passed: true }, tests: { passed: true } },
+      defects: [{ defect_id: "D001", status: "verified" }],
+    });
+    expect(run(LAUNCHER, root, ["hook", "gate"], payload("git commit -m x")).status).toBe(0);
   });
 });
