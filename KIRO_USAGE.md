@@ -48,6 +48,8 @@ Official references: [custom agents](https://kiro.dev/docs/custom-agents/), [con
 
 ACP hooks required the client to advertise Kiro's hook extension. Payload inspection established `execute_bash`, `tool_input.command` and the tool's working-directory behavior. The gate therefore uses observed fields rather than guessed ones. Exit code 2 prevented the shell action; stderr reached the agent, while the client saw a failed tool update.
 
+To reproduce the handoff locally, run `npm test --workspace fagan-mcp` (see `packages/fagan-mcp/test/hook-launcher.test.ts`). The launcher test blocks a commit request with D001 open, applies the recorded Author fix in a scratch repo, replays the captured post-tool payload through `follow-up --latest`, then confirms the checks verify D001 and the gate allows the request. This replay does not start Kiro; the live trigger evidence remains the experiment above.
+
 The suggestion experiment also found that dismissing a `run: false` choice produced an extra model turn. The current acknowledgment uses `run: true` without opening a meeting. Hook timeout tests established seconds as the unit, but a killed hook could still be reported completed by Kiro. These observations changed the implementation and are recorded in experiments E1–E5, E12 and E16.
 
 Official references: [hooks](https://kiro.dev/docs/hooks/), [types](https://kiro.dev/docs/hooks/types/), [actions](https://kiro.dev/docs/hooks/actions/).
