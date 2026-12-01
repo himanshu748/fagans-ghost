@@ -33,6 +33,17 @@ test("compare a checklist against the bundled decision and open linked evidence"
   await expect(main.getByRole("region", { name: "Inspection stage" })).toBeVisible();
 });
 
+test("replay shortcuts do not consume keys on the comparison", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare reviews" }).click();
+  const summary = page.locator(".review-compare summary").first();
+  await summary.focus();
+  expect(await summary.evaluate((node) => ["ArrowDown", "ArrowRight", " "].every((key) =>
+    node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+  ))).toBe(true);
+  await expect(summary).toBeFocused();
+});
+
 test("keyboard navigation skips the visually hidden report input", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Shortcuts ?" }).focus();

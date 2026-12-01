@@ -1404,7 +1404,9 @@ document.addEventListener("keydown", (e) => {
     pause();
     plain = !plain;
     render();
+    return;
   }
+  if (comparing && !plain) return;
   const target = e.target instanceof HTMLElement ? e.target : null;
   const inSource = target?.closest(".code-block, .greenbar");
   if (!plain && e.key === " " && !inSource && !target?.closest("button, a, summary")) {
