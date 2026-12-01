@@ -22,7 +22,7 @@ The bundled inspection was recorded by Codex role agents using the real MCP serv
 
 The [spec](.kiro/specs/fagan-mcp/requirements.md) defines the inspection state machine and the [steering](.kiro/steering/inspection-ritual.md) gives each role its handoff. The [Kiro usage log](KIRO_USAGE.md) compares the spec-driven work with the exploratory work and separates observed CLI hook runs from unverified IDE configuration. The hosted inspection is a replay, not a new Kiro or MCP session.
 
-[Kiroween build article](docs/bonus/BLOG_POST.md) · [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/)
+[Kiroween build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) · [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/)
 
 ## Open the Inspection Room
 
