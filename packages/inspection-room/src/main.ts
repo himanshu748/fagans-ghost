@@ -1238,10 +1238,12 @@ function plainReport(r: Report) {
     count.setAttribute("role", "status");
     controls.append(label, select, count);
     section.append(controls);
-    if (!findings.length) section.append(el("p", "No findings match this disposition."));
+    if (!findings.length) section.append(el("p", "No findings match this disposition.", "finding-filter-empty"));
   }
-  for (const defect of findings) {
+  const visibleIds = new Set(findings.map(({ id }) => id));
+  for (const defect of r.defects.defects) {
     const card = defectCard(r, defect);
+    card.classList.toggle("filtered-finding", !visibleIds.has(defect.id));
     const trail = findingTrail(r, defect);
     if (trail.length) {
       const steps = el("nav", "", "finding-trail");

@@ -611,7 +611,7 @@ test("the defect log filter keeps waivers distinct from verified fixes", async (
   await expect(finding).toBeVisible();
   await select.selectOption({ label: "Fixed and verified" });
   await expect(select).toBeFocused();
-  await expect(finding).toHaveCount(0);
+  await expect(finding).toBeHidden();
   await expect(page.getByText("No findings match this disposition.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Green-bar listing" })).toContainText("D001");
   await select.selectOption({ label: "Waived" });
@@ -624,6 +624,22 @@ test("the defect log filter keeps waivers distinct from verified fixes", async (
     name: "another-report.json", mimeType: "application/json", buffer: Buffer.from(realText),
   });
   await expect(select.locator("option:checked")).toHaveText("All findings");
+});
+
+test("print shows every finding regardless of the on-screen filter", async ({ page }) => {
+  await page.goto("/?demo=followup");
+  await page.getByRole("button", { name: "Report view" }).click();
+  const select = page.getByLabel("Finding disposition");
+  const finding = page.getByRole("article", { name: "D001, major defect" });
+  await select.selectOption({ label: "Fixed and verified" });
+  await expect(finding).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(finding).toBeVisible({ timeout: 2000 });
+  await expect(select).toBeHidden();
+  await expect(page.getByText("No findings match this disposition.")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(select.locator("option:checked")).toHaveText("Fixed and verified");
+  await expect(finding).toBeHidden();
 });
 
 test("actual exported inspection: entry, replay, report, keyboard, mobile and contrast", async ({

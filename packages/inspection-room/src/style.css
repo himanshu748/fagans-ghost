@@ -757,8 +757,12 @@ body:has(dialog[open]) { overflow: hidden; }
   .metrics > div { padding: 11px; }
 }
 
+@media screen {
+  .filtered-finding { display: none; }
+}
 @media print {
   header, footer, .skip, .actions, .playback, .room-grid, .finding-trail, dialog, .sr-only { display: none !important; }
+  .finding-filter, .finding-filter-empty { display: none; }
   body {
     background: white;
     color: black;
