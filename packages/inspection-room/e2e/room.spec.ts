@@ -615,7 +615,7 @@ test("the defect log filter keeps waivers distinct from verified fixes", async (
   await expect(page.getByText("No findings match this disposition.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Green-bar listing" })).toContainText("D001");
   await select.selectOption({ label: "Waived" });
-  await expect(page.getByText("Showing 1 of 1 findings.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Showing 1 of 1 findings.")).toBeVisible();
   await expect(finding).toContainText("Bound by the Author: waived");
   await page.getByRole("main").focus();
   await page.keyboard.press("ArrowDown");
@@ -640,6 +640,17 @@ test("print shows every finding regardless of the on-screen filter", async ({ pa
   await page.emulateMedia({ media: "screen" });
   await expect(select.locator("option:checked")).toHaveText("Fixed and verified");
   await expect(finding).toBeHidden();
+});
+
+test("filter changes announce counts in the persistent live region", async ({ page }) => {
+  await page.goto("/?demo=followup");
+  await page.getByRole("button", { name: "Report view" }).click();
+  const status = await page.locator('[role="status"][aria-live="polite"]').elementHandle();
+  const select = page.getByLabel("Finding disposition");
+  await select.selectOption({ label: "Fixed and verified" });
+  expect(await status.evaluate((el) => [el.isConnected, el.textContent])).toEqual([true, "Showing 0 of 1 findings."]);
+  await select.selectOption({ label: "Waived" });
+  expect(await status.evaluate((el) => [el.isConnected, el.textContent])).toEqual([true, "Showing 1 of 1 findings."]);
 });
 
 test("actual exported inspection: entry, replay, report, keyboard, mobile and contrast", async ({

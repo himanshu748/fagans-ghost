@@ -1177,6 +1177,10 @@ function visibleFindings(r: Report) {
   return r.defects.defects.filter((defect) => !disposition || defectStatus(r, defect) === disposition);
 }
 
+function findingCount(r: Report, visible: number) {
+  return `Showing ${visible} of ${r.defects.defects.length} findings.`;
+}
+
 function plainReport(r: Report) {
   const section = el("section", "", "plain-report");
   section.append(el("h2", "The inspection record"));
@@ -1233,9 +1237,9 @@ function plainReport(r: Report) {
       disposition = select.value;
       render();
       document.getElementById(select.id)?.focus({ preventScroll: true });
+      live.textContent = findingCount(r, visibleFindings(r).length);
     });
-    const count = el("p", `Showing ${findings.length} of ${r.defects.defects.length} findings.`);
-    count.setAttribute("role", "status");
+    const count = el("p", findingCount(r, findings.length));
     controls.append(label, select, count);
     section.append(controls);
     if (!findings.length) section.append(el("p", "No findings match this disposition.", "finding-filter-empty"));
