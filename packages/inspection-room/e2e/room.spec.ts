@@ -684,7 +684,7 @@ test("actual exported inspection: entry, replay, report, keyboard, mobile and co
   ).toBeVisible();
   await expect(page.locator(".phase-banner")).toContainText(
     "Inspection closed",
-);
+  );
   const guide = page.getByRole("navigation", { name: "Inspection highlights" });
   const stage = page.getByRole("region", { name: "Inspection stage" });
   await expect(stage.getByRole("heading", { name: "A code change under review" })).toBeVisible();
