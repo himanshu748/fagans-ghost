@@ -12,6 +12,8 @@ A local, deterministic MCP server enforces the phases and keeps the record. The 
 
 ### See the evidence in three steps
 
+For a guided replay, open the [Inspection Room homepage](https://himanshu748.github.io/fagans-ghost/) and choose **Replay the recorded inspection**. Read the role handoff and direct hook receipt (exit 2; commit count unchanged), then use **Show Author’s decision** and **Show follow-up event**. The replay is not a live Kiro run.
+
 1. Open the [finding](https://himanshu748.github.io/fagans-ghost/?demo=finding). Expand **Source code and evidence** to see what the inspector flagged and why.
 2. Choose **See the Author’s decision**. D001 remains **waived** as a false positive; it was not fixed.
 3. Choose **See the follow-up checks**. The build and test outcomes are shown separately from the inspection verdict. Open **Report view** to trace the finding back to its reading and evidence.
