@@ -1,5 +1,9 @@
 # Fagan's Ghost
 
+A deterministic inspection ritual for AI-written code, with a human decision at the end.
+[Try the hosted Inspection Room](https://himanshu748.github.io/fagans-ghost/).
+[Judge proof and limits](PROOF.md).
+
 **Someone has to read the code.** Fagan's Ghost gives developers, students and small teams a repeatable inspection ritual for AI-written changes: a Reader explains each unit, inspectors challenge it, a Scribe records the findings, and the human Author decides what to fix or accept.
 
 A local, deterministic MCP server enforces the phases and keeps the record. The Inspection Room turns that record into a quiet séance around a table, with findings pinned to their code and a printable green-bar report alongside it.
