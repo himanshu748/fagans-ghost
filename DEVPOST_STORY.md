@@ -4,7 +4,7 @@
 
 **Tagline:** A code inspection, brought back to life.
 
-This is prepared submission copy. The project has not been submitted. Public links and the demonstration video remain to be supplied in [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+This is the source copy for the public Kiroween submission. The [submitted Devpost entry](https://devpost.com/software/fagan-s-ghost), [live Inspection Room](https://himanshu748.github.io/fagans-ghost/), and [public video](https://www.youtube.com/watch?v=01w_wCccRWY) are linked in [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
 ## Inspiration
 
@@ -40,7 +40,7 @@ The real inspection supplied another lesson: a recorded finding is not automatic
 
 There is a real inspection of 501 changed lines with 40 Reader paraphrases, one logged major and an exported report. Its current phase is Closed after the human Author’s false-positive waiver and a passing follow-up. The viewer presents that state honestly. No user research, adoption, time savings or defect-detection accuracy has been measured.
 
-The local implementation and verification are documented in the repository. A complete live Kiro ceremony after the quota limit, IDE Correctness, native power activation, public hosting and the final recorded video remain separate steps. These should be completed or explicitly reflected in the final submission copy before publication.
+The local implementation and verification are documented in the repository. Public hosting, the recorded video and the final submission are complete. A complete live Kiro ceremony after the quota limit, IDE Correctness and native power activation remain separate unverified steps, and the public copy does not claim them.
 
 ## What is next
 
@@ -48,4 +48,4 @@ The next useful step is Kiro IDE verification of the portable setup and a fresh 
 
 ## Submission choices
 
-Target **Kiroween 2026 / Resurrection**. Consider **Best Student Project: Resurrection** only after the entrant provides the required student details and confirms eligibility. Bonus Blog and Social Blitz remain optional Author-written, Author-published work; no post or eligibility is claimed. No startup, prior-year or Crew eligibility is assumed. The official [Kiroween rules](https://kiroween.devpost.com/rules) were checked on November 17, 2026.
+Target **Kiroween 2026 / Resurrection**. Best Student Project details remain private submission-form data and are not verified here. The [Bonus Blog article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) and [Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/) are public. No startup, prior-year or Crew eligibility is claimed. The official [Kiroween rules](https://kiroween.devpost.com/rules) were checked on November 17, 2026.

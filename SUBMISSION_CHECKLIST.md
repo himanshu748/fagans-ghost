@@ -1,5 +1,11 @@
 # Submission checklist
 
+## Final public status
+
+Checked December 4, 2026: Fagan's Ghost is publicly submitted to Kiroween 2026 in Resurrection. The [Devpost entry](https://devpost.com/software/fagan-s-ghost), [public repository](https://github.com/himanshu748/fagans-ghost), [live Inspection Room](https://himanshu748.github.io/fagans-ghost/), [1:43 YouTube demo](https://www.youtube.com/watch?v=01w_wCccRWY), [Kiroween build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl), and [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/) are public. The repository is public, MIT-licensed, and keeps `.kiro` at its root.
+
+Remaining honesty limits are native Kiro IDE Correctness, native power activation, and a complete Kiro-led inspection or ceremony after the usage-limit interruption. Student-bonus details are private form data and are not verified in this repository.
+
 Entered in **Kiroween 2026, Resurrection**. Devpost recorded the [submission](https://devpost.com/software/fagan-s-ghost) on November 25, 2026. The [repository](https://github.com/himanshu748/fagans-ghost), [Inspection Room](https://himanshu748.github.io/fagans-ghost/), and [YouTube demo](https://www.youtube.com/watch?v=01w_wCccRWY) are public.
 
 The [official rules](https://kiroween.devpost.com/rules), checked November 25, 2026, give a submission deadline of **December 4, 2026 at 2:00 PM PST**: December 4 at 22:00 UTC, or **December 5 at 03:30 IST**. The rules were updated November 16. The older `kiro.devpost.com` address describes a different 2025 event; use `kiroween.devpost.com` for this entry.
@@ -17,7 +23,7 @@ The [official rules](https://kiroween.devpost.com/rules), checked November 25, 2
 | Kiro write-up | [KIRO_USAGE.md](KIRO_USAGE.md); includes actual Kiro experiments, Codex provenance and missing IDE checks |
 | Category | Resurrection |
 | Student bonus | Candidate only; eligibility and personal fields below remain unconfirmed |
-| Blog / Social Blitz | [Blog draft](docs/bonus/BLOG_POST.md) and [X and LinkedIn drafts](docs/bonus/SOCIAL_BLITZ.md) ready for Author review; public URLs pending if pursued |
+| Blog / Social Blitz | [Published build article](https://dev.to/himanshu_748/what-a-code-inspection-can-record-lcl) and [LinkedIn Social Blitz post](https://www.linkedin.com/feed/update/urn:li:activity:7532516484338663424/) are public |
 | Final Devpost submission | [Submitted and verified on Devpost](https://devpost.com/software/fagan-s-ghost) |
 
 ## Product and evidence gates
